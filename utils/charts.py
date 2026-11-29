@@ -82,11 +82,11 @@ def _legend_layout(legend: LegendPosition) -> dict[str, Any]:
 
 
 def _is_dark_theme() -> bool:
-    """True when Streamlit reports a dark theme; light when unavailable."""
+    """True when the visitor chose the dark theme; light when unavailable."""
     try:
-        import streamlit as st
+        from utils.ui import get_theme
 
-        return st.context.theme.type == "dark"
+        return get_theme() == "dark"
     except Exception:
         return False
 

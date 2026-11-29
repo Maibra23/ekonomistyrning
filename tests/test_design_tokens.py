@@ -169,60 +169,71 @@ def test_dark_css_uses_dark_tokens_and_is_not_tied_to_the_os():
     assert TOKENS_DARK["canvas"] not in GLOBAL_CSS
 
 
-def _theme_page(shown):
-    from unittest.mock import PropertyMock, patch
-
+def _theme_page():
     import streamlit as st
 
     from utils.ui import _render_theme_switch
 
-    with patch.object(type(st.context), "theme", new_callable=PropertyMock) as theme:
-        theme.return_value.type = shown
-        with st.sidebar:
-            _render_theme_switch()
+    with st.sidebar:
+        _render_theme_switch()
 
 
 def _scripts(at) -> str:
     return " ".join(str(getattr(e.proto, "body", "")) for e in at.get("html"))
 
 
-def test_theme_switch_defaults_to_light():
+def test_theme_switch_defaults_to_light_without_reloading():
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_function(_theme_page, args=(None,)).run()
+    at = AppTest.from_function(_theme_page).run()
     assert not at.exception
     radio = next(r for r in at.sidebar.radio if r.label == "Tema / Theme")
     assert radio.value == "light"
     assert radio.options == ["Ljust", "Mörkt"]
     body = _scripts(at)
-    assert "chosen = 'light'" in body and "stored = 'Light'" in body
-    assert "stActiveTheme-" in body
+    assert "var item = 'Light'" in body
+    assert "stMainMenuItem-theme-" in body
+    assert "reload" not in body
+    assert "tema" not in at.query_params
 
 
-def test_theme_switch_reloads_only_when_the_shown_theme_differs():
+def test_choosing_dark_switches_streamlit_and_sets_the_url():
     from streamlit.testing.v1 import AppTest
 
-    at = AppTest.from_function(_theme_page, args=("dark",)).run()
-    radio = next(r for r in at.sidebar.radio if r.label == "Tema / Theme")
-    assert radio.value == "light"
-    body = _scripts(at)
-    # Chosen light while dark is shown: the script stores Light and reloads.
-    assert "shown = 'dark'" in body and "window.location.reload()" in body
+    at = AppTest.from_function(_theme_page).run()
+    next(r for r in at.sidebar.radio if r.label == "Tema / Theme").set_value("dark").run()
+    assert "var item = 'Dark'" in _scripts(at)
+    assert at.query_params["tema"] == "morkt"
 
-    radio.set_value("dark").run()
-    assert "chosen = 'dark'" in _scripts(at) and "stored = 'Dark'" in _scripts(at)
+    next(r for r in at.sidebar.radio if r.label == "Tema / Theme").set_value("light").run()
+    assert "var item = 'Light'" in _scripts(at)
+    assert "tema" not in at.query_params
 
 
-def test_inject_css_adds_dark_rules_only_for_a_dark_theme():
+def test_dark_choice_is_read_from_the_url():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_function(_theme_page)
+    at.query_params["tema"] = "morkt"
+    at.run()
+    assert next(r for r in at.sidebar.radio if r.label == "Tema / Theme").value == "dark"
+
+
+def test_inject_css_and_charts_follow_the_chosen_theme():
     from unittest.mock import patch
+
+    import plotly.graph_objects as go
 
     from utils import ui
 
-    for shown, expect_dark in (("light", False), ("dark", True), (None, False)):
-        with patch.object(ui, "_shown_theme", return_value=shown), patch.object(ui.st, "html") as html:
+    for chosen in ("light", "dark"):
+        with patch.object(ui, "get_theme", return_value=chosen), patch.object(ui.st, "html") as html:
             ui.inject_css()
+            fig = charts.apply_layout(go.Figure())
         css = html.call_args.args[0]
-        assert (TOKENS_DARK["canvas"] in css) is expect_dark
+        assert (TOKENS_DARK["canvas"] in css) is (chosen == "dark")
+        expected = TOKENS_DARK["canvas"] if chosen == "dark" else TOKENS["canvas"]
+        assert fig.layout.paper_bgcolor == expected
 
 
 def test_apply_layout_falls_back_to_light_outside_streamlit():

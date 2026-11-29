@@ -1050,91 +1050,110 @@ button[class^="eks-"]:focus-visible {
 
 GLOBAL_CSS_LIGHT: str = _GLOBAL_CSS_TEMPLATE % _CSS_VARS
 # Dark mode: the same rules with dark token values. inject_css adds them
-# only when the theme Streamlit is showing is dark, so the app's own styling
-# always matches the theme chosen in the sidebar, whatever the OS prefers.
+# when the visitor has chosen the dark theme in the sidebar, whatever the OS
+# prefers.
 GLOBAL_CSS_DARK: str = _GLOBAL_CSS_TEMPLATE % _CSS_VARS_DARK
 GLOBAL_CSS: str = GLOBAL_CSS_LIGHT
 
-# Sidebar theme switch. Light is the default for every visitor; a choice is
-# kept in this cookie so it holds on every page and on the next visit.
+# Sidebar theme switch. Light is the default for every visitor. The choice
+# is kept in session state and, for dark, in the URL (?tema=morkt) so it
+# survives a reload and a shared link, like the language choice.
 THEME_KEY = "eks_theme"
 THEME_CHOICE_KEY = "eks_theme_choice"
+THEME_PARAM = "tema"
+THEME_PARAM_DARK = "morkt"
 THEMES = ("light", "dark")
 DEFAULT_THEME = "light"
+
+# Hides Streamlit's main menu while the theme switch script uses it.
+_THEME_SWITCH_CSS = (
+    'html.eks-theme-switching [data-testid="stMainMenuPopover"] '
+    "{visibility: hidden !important;}"
+)
 
 # ---------------------------------------------------------------------------
 # Core injection
 # ---------------------------------------------------------------------------
 
 
-def _shown_theme() -> str | None:
-    """The theme Streamlit is showing ("light" or "dark"), None if unknown."""
-    try:
-        shown = st.context.theme.type
-    except Exception:
-        return None
-    return shown if shown in THEMES else None
-
-
 def get_theme() -> str:
-    """The theme the visitor chose: session, then cookie, else light.
+    """The theme the visitor chose: session, then URL, else light.
 
     The choice lives in its own session key (THEME_CHOICE_KEY) because
-    Streamlit drops a widget's state when the visitor moves to another page;
-    the cookie is read only when a new session starts.
+    Streamlit drops a widget's state when the visitor moves to another page.
     """
     chosen = st.session_state.get(THEME_CHOICE_KEY)
     if chosen in THEMES:
         return chosen
     try:
-        cookie = st.context.cookies.get(THEME_KEY)
+        from_url = st.query_params.get(THEME_PARAM)
     except Exception:
-        cookie = None
-    return cookie if cookie in THEMES else DEFAULT_THEME
+        from_url = None
+    return "dark" if from_url == THEME_PARAM_DARK else DEFAULT_THEME
+
+
+def sync_theme_param() -> None:
+    """Mirror the theme choice to the URL (only dark needs a param)."""
+    try:
+        if get_theme() == "dark":
+            if st.query_params.get(THEME_PARAM) != THEME_PARAM_DARK:
+                st.query_params[THEME_PARAM] = THEME_PARAM_DARK
+        elif THEME_PARAM in st.query_params:
+            del st.query_params[THEME_PARAM]
+    except (AttributeError, RuntimeError, KeyError):
+        return
 
 
 def inject_css() -> None:
     """Inject global CSS. Call immediately after st.set_page_config()."""
-    css = GLOBAL_CSS_LIGHT
-    if _shown_theme() == "dark":
+    css = GLOBAL_CSS_LIGHT + "\n" + _THEME_SWITCH_CSS
+    if get_theme() == "dark":
         css += "\n" + GLOBAL_CSS_DARK
     st.html(f"<style>{css}</style>")
 
 
 def apply_theme_choice() -> None:
-    """Make Streamlit show the theme chosen in the sidebar.
+    """Make Streamlit's own theme match the choice in the sidebar.
 
-    Streamlit has no API to set the theme from Python, but its frontend
-    reads the active theme from localStorage (key
-    ``stActiveTheme-<path>-v2``, value "Light" or "Dark") when a page
-    loads, the same place its own settings menu writes to. The script
-    stores the choice there and in a cookie, and when Streamlit is showing
-    the other theme it reloads the page once so the choice takes effect.
-    Inputs survive the reload because they live in the URL. A
-    sessionStorage guard stops a reload loop if the stored theme is ever
-    ignored.
+    Streamlit has no API to set the theme from Python. Its main menu has
+    Light and Dark items that switch the theme instantly, without a reload,
+    and remember it in the browser. The menu is hidden in this app, so the
+    script opens it out of sight, clicks the chosen item and closes it. It
+    acts only when the page shows the other theme, judged by the app
+    background, which only Streamlit's theme sets. The app's own CSS and
+    the charts follow the choice directly in Python (inject_css,
+    utils.charts), so they are right on the same run.
     """
-    chosen = get_theme()
-    shown = _shown_theme() or ""
-    stored = "Dark" if chosen == "dark" else "Light"
+    item = "Dark" if get_theme() == "dark" else "Light"
     st.html(
         "<script>"
         "(function () {"
-        f"  var chosen = '{chosen}', shown = '{shown}', stored = '{stored}';"
-        f"  document.cookie = '{THEME_KEY}=' + chosen"
-        "    + '; path=/; max-age=31536000; SameSite=Lax';"
-        "  var key = 'stActiveTheme-' + window.location.pathname + '-v2';"
-        "  var guard = 'eks-theme-reload:' + window.location.pathname;"
-        "  try {"
-        "    window.localStorage.setItem(key, JSON.stringify(stored));"
-        "  } catch (e) { return; }"
-        "  if (!shown || shown === chosen) {"
-        "    window.sessionStorage.removeItem(guard);"
-        "    return;"
-        "  }"
-        "  if (window.sessionStorage.getItem(guard) === chosen) return;"
-        "  window.sessionStorage.setItem(guard, chosen);"
-        "  window.location.reload();"
+        f"  var item = '{item}';"
+        "  var app = document.querySelector('[data-testid=stApp]');"
+        "  if (!app) return;"
+        "  var rgb = (getComputedStyle(app).backgroundColor.match(/[0-9]+/g) || [255, 255, 255]);"
+        "  var dark = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 128;"
+        "  if (dark === (item === 'Dark')) return;"
+        "  var menu = document.querySelector('[data-testid=stMainMenuButton]');"
+        "  if (!menu) return;"
+        "  var root = document.documentElement;"
+        "  root.classList.add('eks-theme-switching');"
+        "  menu.click();"
+        "  var tries = 0;"
+        "  (function pick() {"
+        "    var el = document.querySelector("
+        "      '[data-testid=stMainMenuItem-theme-' + item + ']');"
+        "    if (!el) {"
+        "      if (++tries < 40) { setTimeout(pick, 25); return; }"
+        "      root.classList.remove('eks-theme-switching');"
+        "      return;"
+        "    }"
+        "    el.click();"
+        "    setTimeout(function () {"
+        "      if (document.querySelector('[data-testid=stMainMenuPopover]')) menu.click();"
+        "      root.classList.remove('eks-theme-switching');"
+        "    }, 50);"
+        "  })();"
         "})();"
         "</script>",
         unsafe_allow_javascript=True,
@@ -1729,6 +1748,7 @@ def _render_theme_switch() -> None:
         horizontal=True,
         on_change=_remember,
     )
+    sync_theme_param()
     apply_theme_choice()
 
 
