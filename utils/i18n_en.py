@@ -77,6 +77,8 @@ EN: dict[str, str] = {
     "FÖRKLARINGAR": "EXPLANATIONS",
     "Kvar denna session: {0}/{1}": "Left this session: {0}/{1}",
     "Interaktiv övningsmiljö": "Interactive practice environment",
+    "Ljust": "Light",
+    "Mörkt": "Dark",
     "ÖVERSIKT": "OVERVIEW",
     "MODULER": "MODULES",
     "Översikt": "Overview",

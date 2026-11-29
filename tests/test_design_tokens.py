@@ -159,10 +159,70 @@ def test_streamlit_dark_theme_matches_dark_tokens():
     assert dark["secondaryBackgroundColor"].upper() == TOKENS_DARK["surface_input"].upper()
 
 
-def test_global_css_has_dark_override():
-    from utils.ui import GLOBAL_CSS
+def test_dark_css_uses_dark_tokens_and_is_not_tied_to_the_os():
+    from utils.ui import GLOBAL_CSS, GLOBAL_CSS_DARK
 
-    assert "@media (prefers-color-scheme: dark)" in GLOBAL_CSS
+    assert TOKENS_DARK["canvas"] in GLOBAL_CSS_DARK
+    # The OS preference must not switch the app's styling: dark CSS is
+    # added only when the theme chosen in the sidebar is shown.
+    assert "prefers-color-scheme" not in GLOBAL_CSS
+    assert TOKENS_DARK["canvas"] not in GLOBAL_CSS
+
+
+def _theme_page(shown):
+    from unittest.mock import PropertyMock, patch
+
+    import streamlit as st
+
+    from utils.ui import _render_theme_switch
+
+    with patch.object(type(st.context), "theme", new_callable=PropertyMock) as theme:
+        theme.return_value.type = shown
+        with st.sidebar:
+            _render_theme_switch()
+
+
+def _scripts(at) -> str:
+    return " ".join(str(getattr(e.proto, "body", "")) for e in at.get("html"))
+
+
+def test_theme_switch_defaults_to_light():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_function(_theme_page, args=(None,)).run()
+    assert not at.exception
+    radio = next(r for r in at.sidebar.radio if r.label == "Tema / Theme")
+    assert radio.value == "light"
+    assert radio.options == ["Ljust", "Mörkt"]
+    body = _scripts(at)
+    assert "chosen = 'light'" in body and "stored = 'Light'" in body
+    assert "stActiveTheme-" in body
+
+
+def test_theme_switch_reloads_only_when_the_shown_theme_differs():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_function(_theme_page, args=("dark",)).run()
+    radio = next(r for r in at.sidebar.radio if r.label == "Tema / Theme")
+    assert radio.value == "light"
+    body = _scripts(at)
+    # Chosen light while dark is shown: the script stores Light and reloads.
+    assert "shown = 'dark'" in body and "window.location.reload()" in body
+
+    radio.set_value("dark").run()
+    assert "chosen = 'dark'" in _scripts(at) and "stored = 'Dark'" in _scripts(at)
+
+
+def test_inject_css_adds_dark_rules_only_for_a_dark_theme():
+    from unittest.mock import patch
+
+    from utils import ui
+
+    for shown, expect_dark in (("light", False), ("dark", True), (None, False)):
+        with patch.object(ui, "_shown_theme", return_value=shown), patch.object(ui.st, "html") as html:
+            ui.inject_css()
+        css = html.call_args.args[0]
+        assert (TOKENS_DARK["canvas"] in css) is expect_dark
 
 
 def test_apply_layout_falls_back_to_light_outside_streamlit():
@@ -182,3 +242,19 @@ def test_document_lang_script_uses_current_language():
 
     at = AppTest.from_function(app).run()
     assert not at.exception
+
+
+def test_theme_choice_survives_moving_to_another_page():
+    """Streamlit drops widget state on a page change; the choice must not."""
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+
+    app = Path(__file__).resolve().parents[1] / "streamlit_app.py"
+    at = AppTest.from_file(str(app), default_timeout=60).run()
+    theme = next(r for r in at.sidebar.radio if r.label == "Tema / Theme")
+    theme.set_value("dark").run()
+    at.switch_page("pages/1_Kalkyl.py").run()
+    assert not at.exception
+    theme = next(r for r in at.sidebar.radio if r.label == "Tema / Theme")
+    assert theme.value == "dark"

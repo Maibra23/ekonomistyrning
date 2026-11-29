@@ -1049,24 +1049,96 @@ button[class^="eks-"]:focus-visible {
     )
 
 GLOBAL_CSS_LIGHT: str = _GLOBAL_CSS_TEMPLATE % _CSS_VARS
-# Dark mode: the same rules with dark token values, applied when the browser
-# prefers a dark colour scheme (Streamlit's own "system" theme follows it).
+# Dark mode: the same rules with dark token values. inject_css adds them
+# only when the theme Streamlit is showing is dark, so the app's own styling
+# always matches the theme chosen in the sidebar, whatever the OS prefers.
 GLOBAL_CSS_DARK: str = _GLOBAL_CSS_TEMPLATE % _CSS_VARS_DARK
-GLOBAL_CSS: str = (
-    GLOBAL_CSS_LIGHT
-    + "\n@media (prefers-color-scheme: dark) {\n"
-    + GLOBAL_CSS_DARK
-    + "\n}\n"
-)
+GLOBAL_CSS: str = GLOBAL_CSS_LIGHT
+
+# Sidebar theme switch. Light is the default for every visitor; a choice is
+# kept in this cookie so it holds on every page and on the next visit.
+THEME_KEY = "eks_theme"
+THEME_CHOICE_KEY = "eks_theme_choice"
+THEMES = ("light", "dark")
+DEFAULT_THEME = "light"
 
 # ---------------------------------------------------------------------------
 # Core injection
 # ---------------------------------------------------------------------------
 
 
+def _shown_theme() -> str | None:
+    """The theme Streamlit is showing ("light" or "dark"), None if unknown."""
+    try:
+        shown = st.context.theme.type
+    except Exception:
+        return None
+    return shown if shown in THEMES else None
+
+
+def get_theme() -> str:
+    """The theme the visitor chose: session, then cookie, else light.
+
+    The choice lives in its own session key (THEME_CHOICE_KEY) because
+    Streamlit drops a widget's state when the visitor moves to another page;
+    the cookie is read only when a new session starts.
+    """
+    chosen = st.session_state.get(THEME_CHOICE_KEY)
+    if chosen in THEMES:
+        return chosen
+    try:
+        cookie = st.context.cookies.get(THEME_KEY)
+    except Exception:
+        cookie = None
+    return cookie if cookie in THEMES else DEFAULT_THEME
+
+
 def inject_css() -> None:
     """Inject global CSS. Call immediately after st.set_page_config()."""
-    st.html(f"<style>{GLOBAL_CSS}</style>")
+    css = GLOBAL_CSS_LIGHT
+    if _shown_theme() == "dark":
+        css += "\n" + GLOBAL_CSS_DARK
+    st.html(f"<style>{css}</style>")
+
+
+def apply_theme_choice() -> None:
+    """Make Streamlit show the theme chosen in the sidebar.
+
+    Streamlit has no API to set the theme from Python, but its frontend
+    reads the active theme from localStorage (key
+    ``stActiveTheme-<path>-v2``, value "Light" or "Dark") when a page
+    loads, the same place its own settings menu writes to. The script
+    stores the choice there and in a cookie, and when Streamlit is showing
+    the other theme it reloads the page once so the choice takes effect.
+    Inputs survive the reload because they live in the URL. A
+    sessionStorage guard stops a reload loop if the stored theme is ever
+    ignored.
+    """
+    chosen = get_theme()
+    shown = _shown_theme() or ""
+    stored = "Dark" if chosen == "dark" else "Light"
+    st.html(
+        "<script>"
+        "(function () {"
+        f"  var chosen = '{chosen}', shown = '{shown}', stored = '{stored}';"
+        f"  document.cookie = '{THEME_KEY}=' + chosen"
+        "    + '; path=/; max-age=31536000; SameSite=Lax';"
+        "  var key = 'stActiveTheme-' + window.location.pathname + '-v2';"
+        "  var guard = 'eks-theme-reload:' + window.location.pathname;"
+        "  try {"
+        "    window.localStorage.setItem(key, JSON.stringify(stored));"
+        "  } catch (e) { return; }"
+        "  if (!shown || shown === chosen) {"
+        "    window.sessionStorage.removeItem(guard);"
+        "    return;"
+        "  }"
+        "  if (window.sessionStorage.getItem(guard) === chosen) return;"
+        "  window.sessionStorage.setItem(guard, chosen);"
+        "  window.location.reload();"
+        "})();"
+        "</script>",
+        unsafe_allow_javascript=True,
+    )
 
 
 def set_document_lang() -> None:
@@ -1640,11 +1712,31 @@ def _render_language_switch() -> None:
     sync_lang_param()
 
 
+def _render_theme_switch() -> None:
+    """Ljust / Mörkt switch. Light is the default; see apply_theme_choice."""
+    choice = get_theme()
+    st.session_state[THEME_CHOICE_KEY] = choice
+    st.session_state[THEME_KEY] = choice
+
+    def _remember() -> None:
+        st.session_state[THEME_CHOICE_KEY] = st.session_state[THEME_KEY]
+
+    st.radio(
+        "Tema / Theme",
+        options=list(THEMES),
+        format_func=lambda name: t({"light": "Ljust", "dark": "Mörkt"}[name]),
+        key=THEME_KEY,
+        horizontal=True,
+        on_change=_remember,
+    )
+    apply_theme_choice()
+
+
 def render_sidebar(active_page: str) -> None:
     """Render the full sidebar with brand, navigation, LLM status, and session info.
 
-    Order: brand, grouped navigation, divider, language switch, then the
-    current company card and explanation budget meter.
+    Order: brand, grouped navigation, divider, language and theme switches, then
+    the current company card and explanation budget meter.
 
     Args:
         active_page: One of 'hem', 'kalkyl', 'investering', 'budget',
@@ -1676,6 +1768,7 @@ def render_sidebar(active_page: str) -> None:
 
         st.html('<div class="eks-sidebar-divider"></div>')
         _render_language_switch()
+        _render_theme_switch()
 
         _render_current_scenario_banner()
         _render_llm_budget_meter()
