@@ -35,7 +35,7 @@ TUTOR_REQUIRED_SECTIONS: list[str] = [
 # humanizer can correct. Variants must be unambiguous; ambiguous terms set
 # the variant to None and rely on the system prompt instead.
 TERMINOLOGY_GLOSSARY: dict[str, tuple[str, str | None]] = {
-    # Investeringsbedomning (kapitel 10)
+    # Investeringsbedomning
     "kassafl\u00f6de": ("cash flow", "cashflow"),
     "diskonteringsr\u00e4nta": ("discount rate", "diskonteringsfaktor r\u00e4nta"),
     "kalkylr\u00e4nta": ("required rate of return", "kalkylationsr\u00e4nta"),
@@ -52,7 +52,7 @@ TERMINOLOGY_GLOSSARY: dict[str, tuple[str, str | None]] = {
     "normalf\u00f6rdelning": ("normal distribution", "normaldistribution"),
     "inflation": ("inflation", None),
     "skatteeffekt": ("tax effect", "skatteeffekten"),
-    # Produktkalkylering (kapitel 4 till 8)
+    # Produktkalkylering
     "sj\u00e4lvkostnadskalkyl": ("absorption costing", "fullkostnadskalkyl"),
     "p\u00e5l\u00e4ggsmetoden": ("overhead allocation method", "p\u00e5l\u00e4gsmetoden"),
     "bidragskalkyl": ("contribution costing", "t\u00e4ckningsbidragskalkyl"),
@@ -66,7 +66,7 @@ TERMINOLOGY_GLOSSARY: dict[str, tuple[str, str | None]] = {
     "direkta kostnader": ("direct costs", "direktkostnader"),
     "indirekta kostnader": ("indirect costs", "indirekta kostnaderna"),
     "p\u00e5slag": ("markup", None),
-    # Budget (kapitel 13 till 15)
+    # Budget
     "resultatbudget": ("income statement budget", "resultatr\u00e4kningsbudget"),
     "likviditetsbudget": ("cash flow budget", "likviditetsplan"),
     "balansbudget": ("balance sheet budget", "balansr\u00e4kningsbudget"),
@@ -74,7 +74,7 @@ TERMINOLOGY_GLOSSARY: dict[str, tuple[str, str | None]] = {
     "bruttoresultat": ("gross profit", "brutto resultat"),
     "r\u00f6relseresultat": ("operating profit", "r\u00f6relse resultat"),
     "avskrivningar": ("depreciation", "amorteringar"),
-    # Standardkostnadsanalys (kapitel 17)
+    # Standardkostnadsanalys
     "standardkostnadsanalys": ("standard cost analysis", "standardkostnadsavst\u00e4mning"),
     "volymavvikelse": ("volume variance", "volyms avvikelse"),
     "prisavvikelse": ("price variance", "pris avvikelse"),
@@ -130,7 +130,7 @@ ABSOLUTA REGLER
 - Avrunda tal till något som är begripligt: hela enheter för antal (nollpunkt 15 328 stycken, inte 15 328,4672) och högst två decimaler för kronbelopp. Uttryck alltid säkerhetsmarginal och liknande andelar i procent (56,2 %); om indata anges som decimaltal (0,562) ska du räkna om det till procent i texten.
 - Skriv "kr" med liten bokstav, decimaler med komma, tusental separerade med icke brytande mellanslag (1 234 567 kr).
 - Procent skrivs med icke brytande mellanslag före tecknet (12,5 %).
-- Nämn aldrig kursböcker, författare eller förlag, varken i löpande text eller i JSON-fält. Använd inte specifika kapitelnummer i förklaringar, beräkningssteg eller chattsvar; hänvisa istället till metoder med deras vedertagna namn (nuvärdesmetoden, påläggsmetoden, ABC-kalkyl, nollpunktsanalys, standardkostnadsanalys, resultatbudget, likviditetsbudget, balansbudget och liknande). Undantag: om ett strukturerat JSON-schema uttryckligen kräver ett fält som heter kapitel_referens får det fyllas i för intern kvalitetskontroll, men kapitelnummer ska aldrig återanvändas i den prosa som visas för studenten.
+- Nämn aldrig kursböcker, författare eller förlag, varken i löpande text eller i JSON-fält. Använd inte specifika kapitelnummer i förklaringar, beräkningssteg eller chattsvar; hänvisa istället till metoder med deras vedertagna namn (nuvärdesmetoden, påläggsmetoden, ABC-kalkyl, nollpunktsanalys, standardkostnadsanalys, resultatbudget, likviditetsbudget, balansbudget och liknande).
 - Skriv aldrig "delve into", "tapestry", "navigate the", "robust framework", "comprehensive overview", "in conclusion", "it is important to note".
 - Skriv aldrig "sammanfattningsvis", "det är viktigt att notera", "låt mig veta", "tveka inte att", "hör av dig om".
 - Avsluta inte med floskler som "hoppas det hjälper" eller "fråga gärna mer".
@@ -569,13 +569,13 @@ def build_quiz_generation_prompt(
     difficulty in {"latt", "medel", "svar"}.
     question_type in {"flerval", "numerisk"}.
     """
-    cluster_kapitel = {
-        "kalkyl": "kapitel 4 till 8",
-        "investering": "kapitel 10",
-        "budget": "kapitel 13 till 15",
-        "standardkost": "kapitel 17",
+    cluster_amne = {
+        "kalkyl": "produktkalkylering (självkostnadskalkyl, bidragskalkyl, ABC-kalkyl)",
+        "investering": "investeringsbedömning (nuvärde, internränta, payback, annuitet)",
+        "budget": "budgetering (resultat-, likviditets- och balansbudget)",
+        "standardkost": "standardkostnadsanalys (avvikelseanalys)",
     }
-    kapitel_scope = cluster_kapitel.get(kapitelkluster, "kapitel 1 till 17")
+    amne = cluster_amne.get(kapitelkluster, "ekonomistyrning")
 
     difficulty_label = {"latt": "Lätt", "medel": "Medel", "svar": "Svår"}.get(
         difficulty, "Medel"
@@ -589,8 +589,7 @@ def build_quiz_generation_prompt(
         '  "alternativ": ["A", "B", "C", "D"],\n'
         '  "ratt_svar": 0,\n'
         '  "berakning_steg": "Hur svaret härleds steg för steg",\n'
-        '  "forklaring": "Förklaring i hybridregister",\n'
-        '  "kapitel_referens": "kapitel X.Y"\n'
+        '  "forklaring": "Förklaring i hybridregister"\n'
         "}"
     )
 
@@ -608,11 +607,9 @@ def build_quiz_generation_prompt(
 
     extra_rules = (
         "\nMODULSPECIFIKT\n"
-        f"Du genererar en tentamenstil fråga i {kapitelkluster} ({kapitel_scope}) på "
+        f"Du genererar en tentamenstil fråga i {amne} på "
         f"svårighetsgrad {difficulty_label}, typ {question_type}. "
         "Använd ett fiktivt svenskt företag med realistiska siffror. "
-        "Fältet kapitel_referens är en intern metadata för kvalitetskontroll och "
-        "ska INTE upprepas i fraga, forklaring, berakning_steg eller scenario. "
         "Svara ENDAST med giltig JSON enligt schemat. Ingen text före eller efter JSON."
     )
     system_prompt = SYSTEM_PROMPT_BASE + extra_rules
@@ -1018,21 +1015,12 @@ def build_quiz_quality_check_prompt(question_json: dict) -> tuple[str, str]:
 
 
 # ---------------------------------------------------------------------------
-# Quiz content adherence: cluster -> in-scope chapter range, off-topic terms
+# Quiz content adherence: off-topic terms per cluster
 # ---------------------------------------------------------------------------
 
-# Inclusive chapter ranges per cluster, used by ``validate_kapitel_referens``.
-CLUSTER_KAPITEL_RANGE: dict[str, tuple[int, int]] = {
-    "kalkyl": (4, 8),
-    "investering": (10, 10),
-    "budget": (13, 15),
-    "standardkost": (17, 17),
-}
-
-
-# Terms that signal the model wandered outside Andersson's textbook. The
-# guard is deliberately small and conservative: only concepts that do not
-# appear in the book under any reasonable reading.
+# Terms that signal the model wandered outside introductory management
+# accounting. The guard is deliberately small and conservative: only
+# concepts that do not belong to the topics the app covers.
 FORBIDDEN_TERMS_BY_CLUSTER: dict[str, tuple[str, ...]] = {
     "kalkyl": (
         "black-scholes", "black scholes", "wacc", "eva ",
@@ -1050,30 +1038,6 @@ FORBIDDEN_TERMS_BY_CLUSTER: dict[str, tuple[str, ...]] = {
         "lean six sigma",
     ),
 }
-
-
-def validate_kapitel_referens(ref: str | None, cluster: str) -> bool:
-    """Return True iff ``ref`` cites a chapter inside the cluster scope.
-
-    Accepts strings like "kapitel 6", "Kapitel 10.4", "kap. 13", "17.2".
-    The first integer in the string is the chapter number and must fall
-    within ``CLUSTER_KAPITEL_RANGE[cluster]`` (inclusive). Empty or
-    unparseable references return False so the generator can retry.
-    """
-    if not ref or not isinstance(ref, str):
-        return False
-    lo, hi = CLUSTER_KAPITEL_RANGE.get(cluster, (1, 17))
-    # Pull the first integer in the string (handles "kap. 10.4", "17", etc.)
-    import re
-
-    match = re.search(r"\d+", ref)
-    if not match:
-        return False
-    try:
-        chapter = int(match.group(0))
-    except ValueError:
-        return False
-    return lo <= chapter <= hi
 
 
 def contains_forbidden_terms(text: str, cluster: str) -> list[str]:
@@ -1108,13 +1072,13 @@ def build_quiz_combined_prompt(
     Returns:
         Tuple (system_prompt, user_prompt) ready for cached_chat.
     """
-    cluster_kapitel = {
-        "kalkyl": "kapitel 4 till 8",
-        "investering": "kapitel 10",
-        "budget": "kapitel 13 till 15",
-        "standardkost": "kapitel 17",
+    cluster_amne = {
+        "kalkyl": "produktkalkylering (självkostnadskalkyl, bidragskalkyl, ABC-kalkyl)",
+        "investering": "investeringsbedömning (nuvärde, internränta, payback, annuitet)",
+        "budget": "budgetering (resultat-, likviditets- och balansbudget)",
+        "standardkost": "standardkostnadsanalys (avvikelseanalys)",
     }
-    kapitel_scope = cluster_kapitel.get(kapitelkluster, "kapitel 1 till 17")
+    amne = cluster_amne.get(kapitelkluster, "ekonomistyrning")
 
     difficulty_label = {"latt": "Lätt", "medel": "Medel", "svar": "Svår"}.get(
         difficulty, "Medel"
@@ -1130,7 +1094,6 @@ def build_quiz_combined_prompt(
         '  "enhet": "kr",\n'
         '  "berakning_steg": "Hur svaret härleds steg för steg",\n'
         '  "forklaring": "Förklaring i hybridregister",\n'
-        '  "kapitel_referens": "kapitel X.Y",\n'
         '  "kvalitet": {\n'
         '    "pedagogiskt_varde": <heltal 1-5>,\n'
         '    "tydlighet": <heltal 1-5>,\n'
@@ -1158,14 +1121,10 @@ def build_quiz_combined_prompt(
 
     extra_rules = (
         "\nMODULSPECIFIKT\n"
-        f"Du genererar EN tentamenstil fråga i {kapitelkluster} ({kapitel_scope}) "
+        f"Du genererar EN tentamenstil fråga i {amne} "
         f"på svårighetsgrad {difficulty_label}, typ {question_type}. "
         f"Använd ett fiktivt svenskt företag med realistiska siffror. "
-        f"Innehållet MÅSTE ligga inom svensk ekonomistyrning, ämnesområde {kapitel_scope}. "
-        f"Fältet kapitel_referens är obligatoriskt internt och MÅSTE peka på ett "
-        f"kapitel inom {kapitel_scope}, formaterat \"kapitel X\" eller \"kapitel X.Y\". "
-        "Det är endast en intern metadata för topisk kvalitetskontroll och får INTE "
-        "upprepas i fraga, scenario, forklaring eller berakning_steg. "
+        f"Innehållet MÅSTE ligga inom svensk ekonomistyrning, ämnesområde {amne}. "
         "Bedöm samtidigt frågans pedagogiska kvalitet på tre dimensioner "
         "(pedagogiskt_varde, tydlighet, realism), heltal 1-5 vardera, i fältet "
         "kvalitet. "

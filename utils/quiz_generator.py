@@ -156,7 +156,6 @@ def _kalkyl_sjalvkostnad(rng: random.Random, diff: str) -> dict[str, Any]:
         "enhet": "kr",
         "steps": steps,
         "forklaring": forklaring,
-        "kapitel_referens": "kapitel 6",
         "distractors": distractors,
     }
 
@@ -223,7 +222,6 @@ def _kalkyl_bidrag(rng: random.Random, diff: str) -> dict[str, Any]:
         "enhet": enhet,
         "steps": steps,
         "forklaring": forklaring,
-        "kapitel_referens": "kapitel 8",
         "distractors": distractors,
     }
 
@@ -314,7 +312,6 @@ def _kalkyl_abc(rng: random.Random, diff: str) -> dict[str, Any]:
             "produkt får sedan omkostnader efter hur många drivarenheter den förbrukar, "
             "inte efter sin direkta kostnad."
         ),
-        "kapitel_referens": "kapitel 7",
         "distractors": distractors,
     }
 
@@ -384,7 +381,6 @@ def _inv_npv(rng: random.Random, diff: str) -> dict[str, Any]:
             "år 0 minus grundinvesteringen. Är NPV positivt ger investeringen mer än "
             "kalkylräntan."
         ),
-        "kapitel_referens": "kapitel 10",
         "distractors": distractors,
     }
 
@@ -455,7 +451,6 @@ def _inv_payback(rng: random.Random, diff: str) -> dict[str, Any]:
             "inbetalningsöverskotten har betalat tillbaka grundinvesteringen. Metoden "
             "mäter risk och likviditet, inte lönsamhet."
         ),
-        "kapitel_referens": "kapitel 10",
         "distractors": distractors,
     }
 
@@ -488,7 +483,6 @@ def _inv_annuity(rng: random.Random, diff: str) -> dict[str, Any]:
             "ränta på grundinvesteringen. Den är högre än en rak avskrivning eftersom "
             "kapitalet kostar ränta."
         ),
-        "kapitel_referens": "kapitel 10",
         "distractors": [g / years, g / years + g * r, g * r],
     }
 
@@ -549,7 +543,6 @@ def _budget_resultat(rng: random.Random, diff: str) -> dict[str, Any]:
             "ner till årets resultat. Finansiella kostnader dras efter rörelseresultatet "
             "och skatt beräknas på resultatet före skatt."
         ),
-        "kapitel_referens": "kapitel 13",
         "distractors": [
             answer + costs["Avskrivningar"],  # forgot depreciation
             sales - sum(costs.values()) if diff == "svar" else answer - costs["Rörliga kostnader"] * 0.1,
@@ -576,7 +569,6 @@ def _budget_likviditet(rng: random.Random, diff: str) -> dict[str, Any]:
                 "Kundfordringarna motsvarar försäljningen under kredittiden. Ju längre "
                 "kredittid, desto mer kapital binds i fordringar."
             ),
-            "kapitel_referens": "kapitel 14",
             "distractors": [sales * days / 360 * 1.05, sales / days, sales * days / 100],
         }
     resultat = round(sales * rng.uniform(0.04, 0.1), -4)
@@ -615,7 +607,6 @@ def _budget_likviditet(rng: random.Random, diff: str) -> dict[str, Any]:
             "Avskrivningar är ingen utbetalning och läggs tillbaka. Ökade kundfordringar "
             "binder kapital (minskar kassan), ökade leverantörsskulder frigör kapital."
         ),
-        "kapitel_referens": "kapitel 14",
         "distractors": [
             answer - 2 * avskr,  # subtracted depreciation
             answer + 2 * delta_kf,  # wrong sign on receivables
@@ -647,7 +638,6 @@ def _budget_soliditet(rng: random.Random, diff: str) -> dict[str, Any]:
             "enhet": "%",
             "steps": steps,
             "forklaring": "Avkastning på eget kapital = årets resultat / genomsnittligt eget kapital.",
-            "kapitel_referens": "kapitel 15",
             "distractors": [res / ek * 100, res / ek_ib * 100, res / (ek_ib + ek) * 100],
         }
     answer = ek / tk * 100
@@ -663,7 +653,6 @@ def _budget_soliditet(rng: random.Random, diff: str) -> dict[str, Any]:
             "Soliditeten visar hur stor del av tillgångarna som finansieras med eget "
             "kapital. Hög soliditet ger motståndskraft mot förluster."
         ),
-        "kapitel_referens": "kapitel 15",
         "distractors": [ek / (tk - ek) * 100, (tk - ek) / tk * 100, tk / ek],
     }
 
@@ -727,7 +716,6 @@ def _std_variances(rng: random.Random, diff: str) -> dict[str, Any]:
             "Effektivitetsavvikelsen värderar förbrukningsskillnaden till standardpris. "
             "Volymavvikelsen beror på att mer eller mindre tillverkades än planerat."
         ),
-        "kapitel_referens": "kapitel 17",
         "distractors": distractors,
     }
 
@@ -766,7 +754,6 @@ def _std_fixed(rng: random.Random, diff: str) -> dict[str, Any]:
             "omkostnader ut på produkterna (undertäckning), vilket är en ofördelaktig "
             "volymavvikelse."
         ),
-        "kapitel_referens": "kapitel 17",
         "distractors": [verkligt - budget, -answer, verkligt - res["absorberat"]],
     }
 
@@ -862,7 +849,6 @@ def generate_question(
         "given_data": data["given_data"],
         "berakning_steg": steps_text,
         "forklaring": data["forklaring"],
-        "kapitel_referens": data["kapitel_referens"],
         "kapitelkluster": cluster,
         "difficulty": difficulty,
         "question_type": question_type,

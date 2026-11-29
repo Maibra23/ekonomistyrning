@@ -1,6 +1,5 @@
 """Investeringsbedömning - Investment appraisal methods.
 
-Kapitel 10 i Andersson, Ekonomistyrning: beslut och handling.
 All UI strings in Swedish.
 
 Tab 1 owns the investment (grundinvestering, kalkylränta, kassaflöden,
@@ -294,7 +293,6 @@ header_actions = page_header(
         "återbetalningstid och annuitetsmetoden. "
         "Inkluderar känslighetsanalys, inflations- och skattejustering samt Monte Carlo-simulering.")
     ),
-    chapter=t("Kap. 10"),
 )
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -306,7 +304,7 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 ])
 
 # ===========================================================================
-# TAB 1 — GRUNDLÄGGANDE METODER (kapitel 10.3–10.6)
+# TAB 1 — GRUNDLÄGGANDE METODER
 # ===========================================================================
 
 with tab1:
@@ -767,7 +765,7 @@ with tab1:
         st.rerun()
 
 # ===========================================================================
-# TAB 2 — KÄNSLIGHETSANALYS (kapitel 10.9)
+# TAB 2 — KÄNSLIGHETSANALYS
 # ===========================================================================
 
 with tab2:
@@ -1006,7 +1004,7 @@ with tab2:
         st.rerun()
 
 # ===========================================================================
-# TAB 3 — INFLATION OCH SKATT (kapitel 10.11)
+# TAB 3 — INFLATION OCH SKATT
 # ===========================================================================
 
 with tab3:
@@ -1285,7 +1283,7 @@ with tab3:
         st.rerun()
 
 # ===========================================================================
-# TAB 4 — MONTE CARLO (kapitel 10.9)
+# TAB 4 — MONTE CARLO
 # ===========================================================================
 
 with tab4:
@@ -1651,7 +1649,7 @@ with tab4:
 
 
 # ===========================================================================
-# TAB 5 — JÄMFÖRELSE AV ALTERNATIV (kapitel 10: val mellan investeringar)
+# TAB 5 — JÄMFÖRELSE AV ALTERNATIV
 # ===========================================================================
 
 with tab5:

@@ -371,6 +371,36 @@ def normalize_swedish_terminology(
     return cleaned, corrections
 
 
+_CHAPTER = r"(?:kapitel|kap\.)\s*\d+(?:\.\d+)*(?:\s*(?:till|och|–|-)\s*\d+(?:\.\d+)*)?"
+_BOOK_REFERENCE_PATTERNS = (
+    # "(kapitel 10.4)", "(se kap. 8)"
+    re.compile(r"[^\S\n]*\((?:se[^\S\n]+)?" + _CHAPTER + r"\)", re.IGNORECASE),
+    # "enligt kapitel 8", "i kapitel 13 till 15"
+    re.compile(r"[^\S\n]*\b(?:enligt|i|se|från|ur|inom)[^\S\n]+" + _CHAPTER, re.IGNORECASE),
+    # Any chapter number left after the phrases above.
+    re.compile(r"[^\S\n]*\b" + _CHAPTER, re.IGNORECASE),
+)
+
+
+def strip_book_references(text: str) -> str:
+    """Remove chapter references from model output.
+
+    The system prompt already forbids textbook, author and chapter
+    references; this is the safety net so a chapter number the model
+    writes anyway never reaches the student. Lines
+    left with only punctuation are dropped.
+    """
+    cleaned = text
+    for pattern in _BOOK_REFERENCE_PATTERNS:
+        cleaned = pattern.sub("", cleaned)
+    if cleaned == text:
+        return text
+    cleaned = re.sub(r"[^\S\n]+([,.;:!?])", r"\1", cleaned)
+    cleaned = re.sub(r"[^\S\n]{2,}", " ", cleaned)
+    lines = [line for line in cleaned.split("\n") if not re.fullmatch(r"[\s,.;:!?]+", line)]
+    return "\n".join(lines)
+
+
 def humanize(
     text: str,
     required_sections: list[str] | None = None,
@@ -399,6 +429,11 @@ def humanize(
     if cleaned_no_latex != cleaned:
         transformations.append("strip_latex")
     cleaned = cleaned_no_latex
+
+    cleaned_no_refs = strip_book_references(cleaned)
+    if cleaned_no_refs != cleaned:
+        transformations.append("strip_book_references")
+    cleaned = cleaned_no_refs
 
     terminology_corrections: list[tuple[str, str]] = []
     if glossary is not None:

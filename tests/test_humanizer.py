@@ -90,14 +90,14 @@ def test_normalize_dashes_plain_numbers_subtraction():
 
 def test_humanize_cleans_latex_calculation():
     text = (
-        r"**Antagande** Vi räknar enligt kapitel 8."
+        r"**Antagande** Vi räknar med bidragskalkyl."
         "\n\n"
         r"**Beräkning** Täckningsbidrag: $599 \, \text{kr} - 325 \, \text{kr} = 274 \, \text{kr}$. "
         r"Nollpunkt: $\frac{4200000 \, \text{kr}}{274 \, \text{kr}} = 15328$ st."
         "\n\n"
         r"**Tolkning** Marginalen är god."
         "\n\n"
-        r"**Källor** Kapitel 8."
+        r"**Källor** Bidragskalkyl."
     )
     result = humanize(text)
     assert "\\text" not in result.text
@@ -125,7 +125,7 @@ def test_strip_ai_tells_swedish():
 
 
 def test_strip_ai_tells_no_false_positive():
-    text = "NPV är 1 234 kr och beräkningen följer kapitel 10.4."
+    text = "NPV är 1 234 kr och beräkningen följer nuvärdesmetoden."
     cleaned, found = strip_ai_tells(text)
     assert cleaned == text
     assert found == []
@@ -186,7 +186,7 @@ def test_negative_number_survives_full_humanize_for_grounding():
         "Antagande Vi diskonterar kassafloden.\n\n"
         "Berakning NPV = 947 696,69 kr − 1 000 000 kr = −52 303,31 kr.\n\n"
         "Tolkning NPV ar negativt.\n\n"
-        "Kallor Kapitel 10."
+        "Kallor Nuvärdesmetoden."
     )
     result = humanize(text)
     nums = extract_numbers(result.text)
@@ -241,7 +241,7 @@ def test_validate_structure_all_present():
     Resultatet visar...
 
     **Källor och förbehåll**
-    Kapitel 10.4.
+    Nuvärdesmetoden.
     """
     is_valid, missing = validate_structure(
         text, ["Antagande", "Beräkning", "Tolkning", "Källor och förbehåll"]
@@ -322,7 +322,7 @@ def test_humanize_with_structure_validation():
     ],
 )
 def test_strip_ai_tells_extended_swedish_patterns(phrase: str) -> None:
-    text = f"Resultatet är bra, {phrase}, och beräkningen följer kapitel 10.4."
+    text = f"Resultatet är bra, {phrase}, och beräkningen följer nuvärdesmetoden."
     cleaned, found = strip_ai_tells(text)
     assert phrase not in cleaned.lower()
     assert any(phrase in tell.lower() for tell in found)
@@ -497,7 +497,7 @@ def test_humanize_clean_swedish_text_unchanged():
         "**Tolkning**\n"
         "Investeringen är lönsam.\n\n"
         "**Källor och förbehåll**\n"
-        "Kapitel 10.4."
+        "Nuvärdesmetoden."
     )
     result = humanize(
         text, required_sections=["Antagande", "Beräkning", "Tolkning", "Källor och förbehåll"]
@@ -505,3 +505,36 @@ def test_humanize_clean_swedish_text_unchanged():
     assert result.tells_found == []
     assert result.structure_valid is True
     assert result.missing_sections == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("NPV är 1 234 kr (kapitel 10.4).", "NPV är 1 234 kr."),
+        ("Vi räknar enligt kapitel 8 med bidragskalkyl.", "Vi räknar med bidragskalkyl."),
+        ("Detta beskrivs i kap. 13 till 15.", "Detta beskrivs."),
+        ("**Källor och förbehåll**\nKapitel 10.4.\nKalkylräntan är antagen.",
+         "**Källor och förbehåll**\nKalkylräntan är antagen."),
+        ("Ingen hänvisning här, 10 kr.", "Ingen hänvisning här, 10 kr."),
+    ],
+)
+def test_strip_book_references(raw: str, expected: str) -> None:
+    from utils.humanizer import strip_book_references
+
+    assert strip_book_references(raw) == expected
+
+
+def test_humanize_never_shows_chapter_numbers() -> None:
+    text = (
+        "**Antagande**\nVi följer nuvärdesmetoden (kapitel 10.4).\n\n"
+        "**Beräkning**\nNPV blir 12 345 kr enligt kapitel 10.\n\n"
+        "**Tolkning**\nLönsam.\n\n"
+        "**Källor och förbehåll**\nKapitel 10.4.\nRäntan är antagen."
+    )
+    result = humanize(
+        text, required_sections=["Antagande", "Beräkning", "Tolkning", "Källor och förbehåll"]
+    )
+    assert "kapitel" not in result.text.lower()
+    assert "NPV blir 12 345 kr." in result.text
+    assert result.structure_valid
+    assert "strip_book_references" in result.transformations_applied

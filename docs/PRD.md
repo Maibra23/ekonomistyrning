@@ -12,15 +12,15 @@
 
 ## 1. Vision
 
-Build an interactive Swedish language web application that lets students of Göran Andersson's *Ekonomistyrning: beslut och handling* practice the book's quantitative methods through hands on calculation, visualization, scenario testing, and intelligent tutoring. The app converts passive reading into active learning across five integrated modules covering cost calculation, investment appraisal, budgeting, variance analysis, and self assessment, each augmented by a Qwen3 language model that explains results, guides users step by step, answers free form questions, and generates contextual quizzes.
+Build an interactive Swedish language web application that lets management accounting students practice the subject's quantitative methods through hands on calculation, visualization, scenario testing, and intelligent tutoring. The app converts passive reading into active learning across five integrated modules covering cost calculation, investment appraisal, budgeting, variance analysis, and self assessment, each augmented by a Qwen3 language model that explains results, guides users step by step, answers free form questions, and generates contextual quizzes.
 
 ## 2. Why this exists
 
-Andersson's textbook is concept rich but practice poor. Students typically read passively, attempt övningsuppgifter once, and arrive at tentamen without intuition for how parameters interact. There is no Swedish language tool that lets a student type in numbers, see självkostnadskalkyl unfold step by step, drag a sensitivity slider, watch an NPV decision flip, and then ask a tutor "varför ändras IRR så lite när jag ändrar år 5". The combination of deterministic finance math with an LLM tutor that grounds every explanation in the user's actual numbers fills that gap and goes beyond what static textbooks or generic AI assistants can offer.
+Management accounting courses are concept rich but practice poor. Students typically read passively, attempt övningsuppgifter once, and arrive at tentamen without intuition for how parameters interact. There is no Swedish language tool that lets a student type in numbers, see självkostnadskalkyl unfold step by step, drag a sensitivity slider, watch an NPV decision flip, and then ask a tutor "varför ändras IRR så lite när jag ändrar år 5". The combination of deterministic finance math with an LLM tutor that grounds every explanation in the user's actual numbers fills that gap and goes beyond what static textbooks or generic AI assistants can offer.
 
 ## 3. Target users
 
-**Primary persona:** Swedish university student in an ekonomi or företagsekonomi program (years 1 to 3) using Andersson's book as course literature. Uses the app to practice övningsuppgifter, prepare for tentamen, and build intuition with help from the LLM tutor.
+**Primary persona:** Swedish university student in an ekonomi or företagsekonomi program (years 1 to 3). Uses the app to practice övningsuppgifter, prepare for tentamen, and build intuition with help from the LLM tutor.
 
 **Secondary persona:** Self learners and junior controllers refreshing fundamentals.
 
@@ -57,20 +57,20 @@ Andersson's textbook is concept rich but practice poor. Students typically read 
 
 ### In scope (v1, 9 day build)
 
-| Module | Coverage | Kapitel | LLM features |
-|---|---|---|---|
-| Kalkyl | Självkostnadskalkyl (pålägg) med prissättning, bidragskalkyl med känslighetstabell, ABC kalkyl jämförd med traditionell fördelning | 4, 6, 7, 8 | Auto explanation, step guide, Q&A chat, LLM-generated scenarios on demand |
-| Investering | NPV, IRR, payback, annuitet med restvärde och rörelsekapital, NPV-profil, känslighetsanalys, inflation/skatt, Monte Carlo, jämförelse av alternativ | 10 (all sections) | Auto explanation, sensitivity narrative, Monte Carlo interpretation, Q&A chat |
-| Budget | Resultatbudget, likviditetsbudget, balansbudget med automatisk länkning, nyckeltal, likviditetsbudget per månad | 13, 14, 15 | Budget consistency narrative, Q&A chat |
-| Standardkostnadsanalys | Volym-, pris- och effektivitetsavvikelse för flera kostnadsslag, budget- och volymavvikelse för fasta omkostnader | 17 | Avvikelse interpretation with probable cause analysis, Q&A chat |
-| Kunskapstest | LLM-genererade frågor med kontroller, och offline frågor vars svar räknas fram av kalkylatorerna | 4 to 17 | Question generation, answer verification via calculator, explanation |
+| Module | Coverage | LLM features |
+|---|---|---|
+| Kalkyl | Självkostnadskalkyl (pålägg) med prissättning, bidragskalkyl med känslighetstabell, ABC kalkyl jämförd med traditionell fördelning | Auto explanation, step guide, Q&A chat, LLM-generated scenarios on demand |
+| Investering | NPV, IRR, payback, annuitet med restvärde och rörelsekapital, NPV-profil, känslighetsanalys, inflation/skatt, Monte Carlo, jämförelse av alternativ | Auto explanation, sensitivity narrative, Monte Carlo interpretation, Q&A chat |
+| Budget | Resultatbudget, likviditetsbudget, balansbudget med automatisk länkning, nyckeltal, likviditetsbudget per månad | Budget consistency narrative, Q&A chat |
+| Standardkostnadsanalys | Volym-, pris- och effektivitetsavvikelse för flera kostnadsslag, budget- och volymavvikelse för fasta omkostnader | Avvikelse interpretation with probable cause analysis, Q&A chat |
+| Kunskapstest | LLM-genererade frågor med kontroller, och offline frågor vars svar räknas fram av kalkylatorerna | Question generation, answer verification via calculator, explanation |
 
 ### Out of scope (v1)
 
-* Internprissättning (kapitel 18) — future work
-* Projektstyrning (kapitel 19) — future work
-* Benchmarking (kapitel 20) — future work
-* Prestationsmätning / balanced scorecard (kapitel 21) — future work
+* Internprissättning — future work
+* Projektstyrning — future work
+* Benchmarking — future work
+* Prestationsmätning / balanced scorecard — future work
 * User accounts, authentication, persistent server side storage
 * Translation of explanations from the explanation service and of quiz questions (the interface itself has a Swedish / English switch)
 * Mobile native app (web responsive only)
@@ -152,7 +152,7 @@ Hybrid banking precision plus academic rigor with natural latitude. Every output
 4. **Källor och förbehåll:** Kapitel reference and one limitation.
 
 Voice rules embedded in system prompt:
-* Use precise Swedish ekonomistyrning terminology consistent with Andersson
+* Use precise, established Swedish ekonomistyrning terminology
 * No AI tells: never use "delve", "tapestry", "navigate" as buzzwords, "It is important to note", or breathless transitions
 * Concrete over abstract: cite the user's exact numbers
 * Measured confidence: hedge only when warranted, never pile hedges
@@ -336,7 +336,6 @@ A small evaluation harness in `tests/eval_llm.py` runs once per release:
 
 ## 15. References
 
-* Andersson, Göran. *Ekonomistyrning: beslut och handling*. Studentlitteratur.
 * Streamlit documentation: https://docs.streamlit.io
 * Plotly Python documentation: https://plotly.com/python
 * Hugging Face Inference Providers: https://huggingface.co/docs/inference-providers

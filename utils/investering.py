@@ -1,7 +1,6 @@
 """Investment appraisal calculation functions.
 
-Implements methods from Göran Andersson, Ekonomistyrning: beslut och handling,
-kapitel 10 (all sections). Covers NPV, IRR, payback, annuity, inflation/tax
+Covers NPV, IRR, payback, annuity, inflation/tax
 adjusted NPV, sensitivity analysis, and Monte Carlo simulation.
 
 Pure functions, no streamlit imports.
@@ -22,7 +21,7 @@ def npv(
     discount_rate: float,
     initial_investment: float | None = None,
 ) -> float:
-    """Compute Net Present Value (kapitel 10.4).
+    """Compute Net Present Value.
 
     Args:
         cash_flows: Cash flows at t=1, t=2, ..., t=n.
@@ -169,7 +168,7 @@ def payback(
     discounted: bool = False,
     discount_rate: float = 0.0,
 ) -> float | None:
-    """Compute payback period with linear interpolation (kapitel 10.3).
+    """Compute payback period with linear interpolation.
 
     Args:
         cash_flows: Cash flows at t=1, t=2, ..., t=n.
@@ -201,7 +200,7 @@ def payback(
 
 
 def annuity(present_value: float, rate: float, periods: int) -> float:
-    """Compute equivalent annual annuity payment (kapitel 10.6).
+    """Compute equivalent annual annuity payment.
 
     Args:
         present_value: Loan or investment amount.
@@ -225,7 +224,7 @@ def npv_with_inflation_tax(
     *,
     initial_investment: float,
 ) -> dict:
-    """Compute NPV adjusted for inflation and corporate tax (kapitel 10.11).
+    """Compute NPV adjusted for inflation and corporate tax.
 
     Nominal discount rate derived via Fisher's equation:
       (1 + r_nominal) = (1 + r_real)(1 + inflation)
@@ -280,7 +279,7 @@ def sensitivity_analysis(
     range_pct: tuple[float, float] = (-0.30, 0.30),
     steps: int = 21,
 ) -> pd.DataFrame:
-    """NPV sensitivity to variation in one parameter (kapitel 10.9).
+    """NPV sensitivity to variation in one parameter.
 
     Args:
         base_cash_flows: Base-case cash flows at t=1..n.
@@ -381,7 +380,7 @@ def monte_carlo_npv(
     seed: int = 42,
     cashflow_correlation: float = 0.0,
 ) -> dict:
-    """Monte Carlo NPV simulation (kapitel 10.9 extension).
+    """Monte Carlo NPV simulation.
 
     Investment and discount rate are drawn from independent normals.
     Yearly cash flows are drawn either independently (correlation 0) or
@@ -458,7 +457,7 @@ def monte_carlo_npv(
 def compare_investments(
     projects: list[dict], discount_rate: float
 ) -> pd.DataFrame:
-    """Appraise several alternatives side by side (kapitel 10: val mellan alternativ).
+    """Appraise several alternatives side by side.
 
     Args:
         projects: Each dict has "name", "initial_investment" and
@@ -586,7 +585,7 @@ def resize_cash_flows(values: list[float], n_years: int, default: float) -> list
 def ranking_conflict(comparison: pd.DataFrame) -> bool:
     """True when NPV and IRR rank the alternatives differently.
 
-    The classic scale conflict from kapitel 10: a small project can have
+    The classic scale conflict: a small project can have
     the highest IRR while a larger one creates more absolute value. NPV
     is the decision criterion; the flag exists so the UI can teach why.
     Projects with undefined IRR are excluded from the check.

@@ -1,7 +1,6 @@
 """Standard cost variance analysis functions.
 
-Implements methods from Göran Andersson, Ekonomistyrning: beslut och handling,
-kapitel 17. Covers variance decomposition for variable direct costs (volume,
+Covers variance decomposition for variable direct costs (volume,
 price, efficiency) and fixed overhead variance.
 
 Pure functions, no streamlit imports.
@@ -19,7 +18,7 @@ def variance_decomposition_rorlig(
     verkligt_pris: float,
     verklig_forbrukning_per_styck: float,
 ) -> dict:
-    """Decompose total cost variance into volume, price, and efficiency (kapitel 17.2-17.4).
+    """Decompose total cost variance into volume, price, and efficiency.
 
     Convention: Positive = unfavorable (actual > standard), Negative = favorable.
 
@@ -87,7 +86,7 @@ def variance_fixed_overhead(
     standard_belopp: float,
     verkligt_belopp: float,
 ) -> dict:
-    """Compute fixed overhead variance (kapitel 17.7).
+    """Compute fixed overhead variance.
 
     Simple difference: Verklig - Budget.
     Positive = unfavorable, Negative = favorable.

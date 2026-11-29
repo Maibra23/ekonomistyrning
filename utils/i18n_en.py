@@ -35,27 +35,22 @@ EN: dict[str, str] = {
         "The modules form one workflow. You calculate costs, appraise investments, plan in a budget and follow up the outcome with variance analysis. The conclusions feed into the next budget, so the cycle starts over. Open a module in the menu on the left when you want to begin.",
     "Beräkna": "Calculate",
     "Kalkylering": "Costing",
-    "Kap. 4, 6–8": "Ch. 4, 6–8",
     "Självkostnad med prissättning, bidragskalkyl med känslighet och ABC jämfört med traditionell fördelning.":
         "Full cost with pricing, contribution analysis with sensitivity, and ABC compared with traditional allocation.",
     "Bedöm": "Appraise",
     "Investering": "Investment",
-    "Kap. 10": "Ch. 10",
     "NPV, IRR, payback och annuitet med restvärde och rörelsekapital, NPV-profil, känslighet och Monte Carlo.":
         "NPV, IRR, payback and annuity with residual value and working capital, NPV profile, sensitivity and Monte Carlo.",
     "Planera": "Plan",
     "Budget": "Budget",
-    "Kap. 13–15": "Ch. 13–15",
     "Resultat-, likviditets- och balansbudget som går ihop, nyckeltal och likviditetsbudget per månad.":
         "Income, cash and balance sheet budgets that add up, key ratios and a monthly cash budget.",
     "Följ upp": "Follow up",
     "Standardkostnadsanalys": "Standard cost analysis",
-    "Kap. 17": "Ch. 17",
     "Volym-, pris- och effektivitetsavvikelser per kostnadsslag samt budget- och volymavvikelse för fasta omkostnader.":
         "Volume, price and efficiency variances per cost type, plus spending and volume variances for fixed overhead.",
     "Pröva": "Test",
     "Kunskapstest": "Quiz",
-    "Kap. 4–17": "Ch. 4–17",
     "Obegränsat med frågor vars svar räknas fram av kalkylatorerna, med lösning steg för steg.":
         "Unlimited questions whose answers are computed by the calculators, with step-by-step solutions.",
     "Kalkylering →": "Costing →",
@@ -70,8 +65,8 @@ EN: dict[str, str] = {
     "Beräkna och tolka": "Calculate and interpret",
     "Exportera": "Export",
     "Om appen": "About the app",
-    "Den här applikationen omvandlar teorin i Göran Anderssons *Ekonomistyrning: beslut och handling* (Studentlitteratur) till praktisk övning. Mata in egna siffror eller ladda färdiga exempelföretag och se kalkyler, investeringsbedömningar, budgetar och avvikelseanalyser växa fram med interaktiv visualisering.\n\nAlla exempelföretag är fiktiva. Ingen koppling till boken eller förlaget.\n\n**Integritet:** Mata inte in känsliga personuppgifter. Inmatade uppgifter kan komma att behandlas av extern tjänsteleverantör.":
-        "This application turns the theory in Göran Andersson's *Ekonomistyrning: beslut och handling* (Studentlitteratur) into hands-on practice. Enter your own numbers or load ready-made example companies and watch cost calculations, investment appraisals, budgets and variance analyses take shape with interactive charts.\n\nAll example companies are fictional. No affiliation with the book or the publisher.\n\n**Privacy:** Do not enter sensitive personal data. Entered data may be processed by an external service provider.",
+    "Den här applikationen gör ekonomistyrningens metoder till praktisk övning. Mata in egna siffror eller ladda färdiga exempelföretag och se kalkyler, investeringsbedömningar, budgetar och avvikelseanalyser växa fram med interaktiv visualisering.\n\nAlla exempelföretag är fiktiva.\n\n**Integritet:** Mata inte in känsliga personuppgifter. Inmatade uppgifter kan komma att behandlas av extern tjänsteleverantör.":
+        "This application turns the methods of management accounting into hands-on practice. Enter your own numbers or load ready-made example companies and watch cost calculations, investment appraisals, budgets and variance analyses take shape with interactive charts.\n\nAll example companies are fictional.\n\n**Privacy:** Do not enter sensitive personal data. Entered data may be processed by an external service provider.",
     # ------------------------------------------------------------------
     # Sidebar, shared components
     # ------------------------------------------------------------------
@@ -81,7 +76,7 @@ EN: dict[str, str] = {
     "Rensa aktuellt företag": "Clear current company",
     "FÖRKLARINGAR": "EXPLANATIONS",
     "Kvar denna session: {0}/{1}": "Left this session: {0}/{1}",
-    "Andersson kap. 4–17": "Andersson ch. 4–17",
+    "Interaktiv övningsmiljö": "Interactive practice environment",
     "ÖVERSIKT": "OVERVIEW",
     "MODULER": "MODULES",
     "Översikt": "Overview",

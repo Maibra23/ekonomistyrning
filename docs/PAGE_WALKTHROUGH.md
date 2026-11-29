@@ -74,8 +74,8 @@ File: `streamlit_app.py`. Read-only; the interactivity is navigation.
    stack on a phone.
 6. **Arbetsgång** pipeline: Välj modul → Ange data → Beräkna och tolka →
    Exportera.
-7. **Om appen** expander: attribution to Andersson's book, fictional
-   companies, privacy note.
+7. **Om appen** expander: what the app does, fictional companies,
+   privacy note.
 
 ---
 
@@ -83,7 +83,7 @@ File: `streamlit_app.py`. Read-only; the interactivity is navigation.
 
 File: `pages/1_Kalkyl.py`. Three tabs.
 
-### Tab 1 — Självkostnadskalkyl (chapter 6)
+### Tab 1 — Självkostnadskalkyl
 
 **Inputs:** direkt material, direkt lön (kr/styck), MO, TO, AO, FO (%),
 antal enheter and **vinstpålägg (%)**.
@@ -99,7 +99,7 @@ antal enheter and **vinstpålägg (%)**.
 5. Explanation, step-by-step guide, chat.
 6. Excel export with a chart of the four primary cost components.
 
-### Tab 2 — Bidragskalkyl (chapter 8)
+### Tab 2 — Bidragskalkyl
 
 **Inputs:** pris, rörlig kostnad (kr/styck), fasta kostnader, volym.
 
@@ -117,7 +117,7 @@ antal enheter and **vinstpålägg (%)**.
 7. Excel export: key figures, a numeric overview with a chart and the
    sensitivity table.
 
-### Tab 3 — ABC-kalkyl (chapter 7)
+### Tab 3 — ABC-kalkyl
 
 Two editable tables: **Aktiviteter** (name, total cost, cost driver, total
 driver volume) and **Produkter / tjänster** (name, direct cost, units and

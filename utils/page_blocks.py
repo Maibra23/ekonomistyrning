@@ -10,7 +10,7 @@ page at once instead of in five copies.
 Page anatomy (see also ``utils.ui.page_header`` and
 ``utils.tutor.tutor_panel``)::
 
-    header_actions = page_header(eyebrow, title, subtitle, chapter)
+    header_actions = page_header(eyebrow, title, subtitle)
     scenario, code, _ = render_scenario_controls(prefix, module)
     render_scenario_info(prefix)              # company card, same bordered box
     ...inputs...

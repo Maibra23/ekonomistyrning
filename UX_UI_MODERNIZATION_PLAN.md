@@ -41,7 +41,7 @@ How this plan was produced: every source file under `streamlit_app.py`, `pages/`
 
 ### Current product assessment
 
-Ekonomistyrning Sandbox is a Swedish-language practice environment for university students of management accounting. It follows Göran Andersson's *Ekonomistyrning: beslut och handling* (chapters 4 to 17). It has five modules: Kalkylering, Investering, Budget, Standardkostnadsanalys and Kunskapstest. They run on a well-tested calculation core (`utils/*.py`, 2282 tests), with an optional LLM tutor (Qwen3 via Hugging Face) and a complete offline fallback.
+Ekonomistyrning Sandbox is a Swedish-language practice environment for university students of management accounting. It has five modules: Kalkylering, Investering, Budget, Standardkostnadsanalys and Kunskapstest. They run on a well-tested calculation core (`utils/*.py`, 2282 tests), with an optional LLM tutor (Qwen3 via Hugging Face) and a complete offline fallback.
 
 The product is **functionally mature and pedagogically thoughtful**. Every result is explained with the student's own numbers. Links carry state. Inputs survive reloads. Exports include charts. The English toggle is complete. A previous round (`docs/IMPROVEMENTS.md`, 2026-10-19) fixed correctness and offline dead ends.
 
@@ -338,10 +338,10 @@ Sidebar (light)
 ├─ ÖVERSIKT
 │   └─ Hem                    :material/home:
 ├─ MODULER
-│   ├─ Kalkylering            :material/calculate:      Kap. 4, 6–8
-│   ├─ Investering            :material/trending_up:    Kap. 10
-│   ├─ Budget                 :material/account_balance: Kap. 13–15
-│   └─ Standardkostnadsanalys :material/difference:     Kap. 17
+│   ├─ Kalkylering            :material/calculate:
+│   ├─ Investering            :material/trending_up:
+│   ├─ Budget                 :material/account_balance:
+│   └─ Standardkostnadsanalys :material/difference:
 ├─ ÖVNING
 │   └─ Kunskapstest           :material/quiz:
 ├─ AKTUELLT FÖRETAG (when set) + Rensa
@@ -356,7 +356,7 @@ Sidebar (light)
 
 ```
 ┌ Page header ─────────────────────────────────────────────┐
-│ EYEBROW · Kap. 10                       [Dela] (popover) │
+│ EYEBROW                                 [Dela] (popover) │
 │ Investeringsbedömning                                    │
 │ One-line subtitle                                        │
 └──────────────────────────────────────────────────────────┘
@@ -409,7 +409,7 @@ Exceptions: table-heavy inputs (ABC editors, Standardkost item editor, Budget mo
 **Problems:** the primary CTA is the weakest visual element. The map and the link row duplicate each other. The stat strip and the hero compete for attention. The gradient hero reads as marketing.
 
 **Proposed layout:**
-1. **Hero (flat).** White background, 4 px navy rule on top, eyebrow "EKONOMISTYRNING · ANDERSSON KAP. 4–17", title (32 px/700) and lead (16 px). Buttons below: primary "Börja med Kalkylering" (`st.button(type="primary")` + `st.switch_page("pages/1_Kalkyl.py")`) and secondary "Gör ett kunskapstest" (to `pages/5_Kunskapstest.py`). Keep the exact copy.
+1. **Hero (flat).** White background, 4 px navy rule on top, eyebrow "EKONOMISTYRNING", title (32 px/700) and lead (16 px). Buttons below: primary "Börja med Kalkylering" (`st.button(type="primary")` + `st.switch_page("pages/1_Kalkyl.py")`) and secondary "Gör ett kunskapstest" (to `pages/5_Kunskapstest.py`). Keep the exact copy.
 2. **Stat strip:** the same four facts as a quiet inline row (value 18 px/600 Inter tabular, label 12 px), no boxes.
 3. **Offline notice:** unchanged `st.info`, with `icon=":material/info:"`.
 4. **"Så hänger modulerna ihop":** the summary text plus a 5-column grid of **clickable module cards**. Each card is `st.container(border=True)` holding the role eyebrow, title, chapter badge (`st.badge`), description and an `st.page_link` labelled "Öppna →". This replaces both `module_map()` and the separate link row. A thin arrow between cards is dropped; the order and role labels carry the cycle. On under 900 px the cards stack.
@@ -940,7 +940,7 @@ Each prompt is self-contained. Execute them in order. Every prompt implicitly in
 
 **Requirements:**
 1. `_NAV_PAGES` → grouped structure: `ÖVERSIKT` [Hem `:material/home:`], `MODULER` [Kalkylering `:material/calculate:`, Investering `:material/trending_up:`, Budget `:material/account_balance:`, Standardkostnadsanalys `:material/difference:`], `ÖVNING` [Kunskapstest `:material/quiz:`]. Use `st.page_link(path, label=t(label), icon=icon)`. Group labels through `t()` with English entries (OVERVIEW, MODULES, PRACTICE).
-2. Order: brand (compact: "Ekonomistyrning" 15/700 + sub "Andersson kap. 4–17" 12 px), then nav groups, then a divider, then the language switch (label visible: "Språk / Language", collapsed is fine), then the company card, model selector and budget meter (unchanged logic and keys).
+2. Order: brand (compact: "Ekonomistyrning" 15/700 + sub "Interaktiv övningsmiljö" 12 px), then nav groups, then a divider, then the language switch (label visible: "Språk / Language", collapsed is fine), then the company card, model selector and budget meter (unchanged logic and keys).
 3. Remove the unused `active_page` parameter? **No.** Keep it (the signature is used on 6 pages); document it as reserved.
 4. In all 6 `st.set_page_config` calls: `initial_sidebar_state="auto"`. Keep `layout="wide"` and the titles.
 5. CSS: active link (Streamlit marks it) with `primary_subtle` background and `primary` text; nav item height 36 px; group labels 11.5 px/600 `text_tertiary` uppercase.

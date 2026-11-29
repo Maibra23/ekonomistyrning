@@ -92,7 +92,7 @@ def _header_script():
     from utils.ui import page_header
 
     st.query_params["s_test"] = "1"
-    slot = page_header("<EY>", "Titel & co", "<sub>", chapter="Kap. 1")
+    slot = page_header("<EY>", "Titel & co", "<sub>")
     st.write("after the header")
     render_share_link(slot)
 
@@ -104,7 +104,6 @@ def test_page_header_escapes_and_fills_the_slot_later():
     assert "&lt;EY&gt;" in body and "<EY>" not in body
     assert "Titel &amp; co" in body
     assert "&lt;sub&gt;" in body
-    assert "Kap. 1" in body
     assert _count(at.main.children[0], "popover") == 1
 
 

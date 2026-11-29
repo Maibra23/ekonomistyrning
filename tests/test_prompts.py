@@ -5,6 +5,8 @@ the user prompts contain the actual input numbers.
 """
 from __future__ import annotations
 
+import re
+
 from utils.prompts import (
     FALLBACK_TEMPLATES,
     SYSTEM_PROMPT_BASE,
@@ -22,11 +24,13 @@ from utils.prompts import (
     fallback_standardkost_template,
 )
 
+_CHAPTER_REF = re.compile(r"\b(?:kapitel|kap\.)\s*\d", re.IGNORECASE)
+
 
 def test_system_prompt_base_no_book_attribution():
-    """Tutor must not name any specific kursbok, author, or publisher."""
-    assert "Andersson" not in SYSTEM_PROMPT_BASE
-    assert "Studentlitteratur" not in SYSTEM_PROMPT_BASE
+    """Tutor must not cite any chapter, and must forbid naming books."""
+    assert not _CHAPTER_REF.search(SYSTEM_PROMPT_BASE)
+    assert "Nämn aldrig kursböcker, författare eller förlag" in SYSTEM_PROMPT_BASE
     assert "ekonomistyrning" in SYSTEM_PROMPT_BASE.lower()
 
 
@@ -162,7 +166,8 @@ def test_build_quiz_generation_prompt_flerval():
     assert "JSON" in sp
     assert "alternativ" in up.lower()
     assert "4" in up or "fyra" in up.lower()
-    assert "kapitel 10" in sp
+    assert "investeringsbedömning" in sp
+    assert not _CHAPTER_REF.search(sp + up)
 
 
 def test_build_quiz_generation_difficulty_levels():
@@ -265,7 +270,6 @@ def test_system_prompt_base_includes_ordlista_entry_examples():
 def test_system_prompt_base_has_ordlista_absolute_rule():
     """The new absolute rule pointing at ORDLISTA must be present."""
     assert "ORDLISTA strikt" in SYSTEM_PROMPT_BASE
-    assert "Anderssons bok" not in SYSTEM_PROMPT_BASE
 
 
 def test_terminology_glossary_minimum_size():
@@ -378,7 +382,7 @@ def test_build_quiz_combined_prompt_flerval_contains_schema_and_quality():
     assert "pedagogiskt_varde" in sp + up
     assert "tydlighet" in sp + up
     assert "realism" in sp + up
-    assert "kapitel_referens" in sp + up
+    assert not _CHAPTER_REF.search(sp + up)
 
 
 def test_build_quiz_combined_prompt_numerisk_mentions_enhet():
@@ -390,31 +394,13 @@ def test_build_quiz_combined_prompt_numerisk_mentions_enhet():
     assert "numerisk" in combined or "ratt_svar" in combined
 
 
-def test_build_quiz_combined_prompt_includes_cluster_chapters():
+def test_build_quiz_combined_prompt_names_the_topic_not_chapters():
     from utils.prompts import build_quiz_combined_prompt
 
     for cluster in ("kalkyl", "investering", "budget", "standardkost"):
-        sp, _ = build_quiz_combined_prompt(cluster, "medel", "flerval")
-        assert "kapitel" in sp.lower()
-
-
-def test_validate_kapitel_referens_in_scope():
-    from utils.prompts import validate_kapitel_referens
-
-    assert validate_kapitel_referens("kapitel 6", "kalkyl")
-    assert validate_kapitel_referens("kapitel 10.4", "investering")
-    assert validate_kapitel_referens("kap. 13", "budget")
-    assert validate_kapitel_referens("17.2", "standardkost")
-
-
-def test_validate_kapitel_referens_out_of_scope():
-    from utils.prompts import validate_kapitel_referens
-
-    assert not validate_kapitel_referens("kapitel 10", "kalkyl")
-    assert not validate_kapitel_referens("kapitel 9", "investering")
-    assert not validate_kapitel_referens(None, "budget")
-    assert not validate_kapitel_referens("", "standardkost")
-    assert not validate_kapitel_referens("no number here", "kalkyl")
+        sp, up = build_quiz_combined_prompt(cluster, "medel", "flerval")
+        assert "ämnesområde" in sp
+        assert not _CHAPTER_REF.search(sp + up)
 
 
 def test_contains_forbidden_terms_detects_off_topic():
@@ -442,7 +428,6 @@ def test_contains_forbidden_terms_passes_in_scope_text():
 def test_system_prompt_base_mentions_amnesavgransning():
     """The topical scope reminder must be in the base prompt."""
     assert "ÄMNESAVGRÄNSNING" in SYSTEM_PROMPT_BASE or "ämnesavgränsning" in SYSTEM_PROMPT_BASE.lower()
-    assert "Andersson" not in SYSTEM_PROMPT_BASE
 
 
 def test_tutor_required_sections_match_prompt_instructions():

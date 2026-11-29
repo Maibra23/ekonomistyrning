@@ -1,6 +1,5 @@
 """Kalkylmodul - Självkostnadskalkyl, Bidragskalkyl, ABC-kalkyl.
 
-Kapitel 4, 6, 7, 8 i Andersson, Ekonomistyrning: beslut och handling.
 All UI strings in Swedish.
 """
 from __future__ import annotations
@@ -303,7 +302,6 @@ header_actions = page_header(
         t("Tre kalkyleringsmetoder: självkostnadskalkyl (påläggsmetoden), "
         "bidragskalkyl med nollpunktsanalys, och aktivitetsbaserad kalkylering (ABC).")
     ),
-    chapter=t("Kap. 4, 6–8"),
 )
 
 tab_sj, tab_bid, tab_abc = st.tabs(
@@ -311,7 +309,7 @@ tab_sj, tab_bid, tab_abc = st.tabs(
 )
 
 # ===========================================================================
-# TAB 1 — SJÄLVKOSTNADSKALKYL (kapitel 6)
+# TAB 1 — SJÄLVKOSTNADSKALKYL
 # ===========================================================================
 
 with tab_sj:
@@ -562,7 +560,7 @@ with tab_sj:
         st.rerun()
 
 # ===========================================================================
-# TAB 2 — BIDRAGSKALKYL (kapitel 8)
+# TAB 2 — BIDRAGSKALKYL
 # ===========================================================================
 
 with tab_bid:
@@ -846,7 +844,7 @@ with tab_bid:
         st.rerun()
 
 # ===========================================================================
-# TAB 3 — ABC-KALKYL (kapitel 7)
+# TAB 3 — ABC-KALKYL
 # ===========================================================================
 
 with tab_abc:

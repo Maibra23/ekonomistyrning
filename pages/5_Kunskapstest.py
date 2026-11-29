@@ -1,6 +1,5 @@
 """Kunskapstest - quiz with generated questions and deterministic verification.
 
-Kapitel 4-17 i Andersson, Ekonomistyrning: beslut och handling.
 
 With the explanation service, a question is generated in one combined
 call (question + self rating in one JSON envelope), at most two attempts
@@ -21,7 +20,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from utils.charts import COLORS, apply_layout, show_chart
-from utils.humanizer import humanize
+from utils.humanizer import humanize, strip_book_references
 from utils.i18n import get_lang, t
 from utils.llm import (
     LLMSessionCapError,
@@ -34,7 +33,6 @@ from utils.prompts import (
     build_qa_prompt,
     build_quiz_combined_prompt,
     contains_forbidden_terms,
-    validate_kapitel_referens,
 )
 from utils.quiz_generator import generate_question
 from utils.quiz_progress import (
@@ -74,7 +72,7 @@ from utils.ui import (
 # for unused reservation.
 _QUIZ_MAX_TOKENS = 1200
 # Lower temperature than 0.7 so the model adheres more reliably to schema
-# and stays within the requested chapter scope.
+# and stays within the requested topic.
 _QUIZ_TEMPERATURE = 0.5
 # Hard cap on attempts per "Generera fråga" click. The combined prompt
 # already self-rates, so one well-formed attempt is normally enough.
@@ -121,7 +119,6 @@ page_header(
         t("Testa dina kunskaper med dynamiskt genererade frågor. "
         "Välj ämnesområde, svårighetsgrad och frågetyp.")
     ),
-    chapter=t("Kap. 4–17"),
 )
 
 if get_lang() == "en":
@@ -275,12 +272,9 @@ def _normalize_quality(question: dict) -> dict | None:
 def _is_question_in_scope(question: dict, cluster: str) -> tuple[bool, str]:
     """Return (in_scope, reason) for the generated question.
 
-    Checks chapter reference + forbidden term guard against question text,
-    explanation, and given_data labels.
+    Rejects off-topic terms and any chapter reference in the question
+    text, explanation, solution steps and scenario.
     """
-    ref = question.get("kapitel_referens")
-    if not validate_kapitel_referens(ref, cluster):
-        return False, f"kapitel_referens utanför scope: {ref!r}"
     text_blob = " ".join(
         [
             str(question.get("fraga", "")),
@@ -292,6 +286,8 @@ def _is_question_in_scope(question: dict, cluster: str) -> tuple[bool, str]:
     bad = contains_forbidden_terms(text_blob, cluster)
     if bad:
         return False, f"otillåtna termer: {bad}"
+    if strip_book_references(text_blob) != text_blob:
+        return False, "kapitelhänvisning i frågan"
     return True, ""
 
 
@@ -300,7 +296,7 @@ def _generate_question(kluster: str, diff: str, qtype: str) -> dict | None:
 
     Single call per attempt (generation + self-rating bundled). Up to
     ``_QUIZ_MAX_ATTEMPTS`` attempts total; retries only on structural,
-    numeric, or chapter-scope failures.
+    numeric, or topic-scope failures.
 
     Returns the validated question dict or a fallback bank item if every
     attempt failed and LLM is unavailable.

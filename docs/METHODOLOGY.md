@@ -11,61 +11,29 @@ This document explains the theory behind every calculation in the app, names the
 
 ---
 
-## 0. Source attribution and copyright posture
+## 0. Sources and copyright posture
 
-### 0.1 Source
-
-The topical scope of this educational sandbox is informed by Göran Andersson, *Ekonomistyrning: beslut och handling* (Studentlitteratur), a standard Swedish university textbook in management accounting. The book is **not bundled, reproduced, paraphrased, or quoted** by the app; only the names of well-established management accounting methods (självkostnadskalkyl, bidragskalkyl, ABC, NPV, IRR, payback, annuitet, känslighetsanalys, Monte Carlo, resultat-/likviditets-/balansbudget, standardkostnadsanalys) are used. Those method names belong to the field at large, not to any single author or publisher.
-
-### 0.2 Chapter-to-module mapping (informational only)
-
-This mapping documents which chapters informed each module's topical coverage. **It is intentionally kept out of the running app** and out of all LLM-generated text.
-
-| Module | Informed by | Topical coverage |
-|---|---|---|
-| Kalkyl | Chapters 4, 6, 7, 8 | Självkostnad (påläggsmetoden), bidragskalkyl, ABC, stegkalkyl |
-| Investering | Chapter 10 (all sections) | NPV, IRR, payback, annuitet, känslighetsanalys, inflation, skatt, Monte Carlo |
-| Budget | Chapters 13–15 | Resultatbudget, likviditetsbudget, balansbudget och deras integration |
-| Standardkostnadsanalys | Chapter 17 | Volym-, pris-, effektivitetsavvikelser samt fasta omkostnadsavvikelser |
-| Kunskapstest | Chapters 4–17 | Dynamiskt genererade frågor som validerar svar deterministiskt |
-
-Out of scope: chapter 18 (internprissättning), chapter 19 (projektstyrning), chapter 20 (benchmarking), chapter 21 (prestationsmätning), chapter 22 (sammanfattande perspektiv).
-
-### 0.3 Copyright mitigation in v2.3
-
-To remove any implied endorsement, affiliation, or reproduction risk:
-
-1. **No book attribution in the running app.** The page footer, the sidebar brand line, page eyebrows ("KAPITEL 10" → "INVESTERINGSBEDÖMNING" etc.), inline `(kapitel X.Y)` references in input help text, "Referens: Andersson, …" captions, and the trailing `| Kapitel X.Y` chapter tags were all removed.
-2. **No book attribution in LLM-generated text.** The system prompt no longer names the book, author, or publisher; an explicit absolute rule forbids the tutor from emitting chapter numbers in prose explanations (`Antagande`, `Beräkning`, `Tolkning`, `Källor och förbehåll`), step guides, or Q&A chat replies. The tutor is instructed to refer to methods by their established Swedish names instead.
-3. **Internal-only topical scope.** The quiz module retains an internal `kapitel_referens` JSON metadata field for topical-scope validation (`validate_kapitel_referens`) and the prompt builders retain an internal `cluster_kapitel` map. These are never surfaced to the user — the chip in the quiz card and the "Referens: …" caption that previously displayed them were removed.
-4. **Code-level references retained intentionally.** Module docstrings, function docstrings, comment headers, and variable/function names (`kapitelkluster`, `kapitel_referens`) still carry the chapter mapping. These are not visible to end users and help future maintainers trace the academic origin of each method.
-5. **Landing page exception.** The "Om appen" expander on the landing page (`streamlit_app.py`) is intentionally allowed to name the book once, as a single educational-context attribution.
-
-### 0.4 What the user sees
-
-The running app surfaces only method names, calculation results, and the user's own scenario data. A user who never opens `docs/` or the "Om appen" expander has no way to tell from the UI which textbook informed the topical scope.
+Every method in the app is a standard, widely taught management accounting method (självkostnadskalkyl, bidragskalkyl, ABC, NPV, IRR, payback, annuitet, budgetering och standardkostnadsanalys). The app does not reproduce, quote, paraphrase or refer to any textbook, author or publisher, and it shows no chapter or section numbers anywhere: not in the interface, not in the quiz bank, not in generated text. The tutor prompt forbids naming books, authors, publishers or chapter numbers, the humanizer strips any chapter reference that slips through, generated quiz questions that contain one are rejected, and `tests/test_no_book_references.py` fails the build if a chapter reference appears in any shipped file.
 
 ---
 
 ## 1. Scope of theoretical coverage
 
-The app implements decision tools from the following kapitel:
+| Module | Topical coverage |
+|---|---|
+| Kalkyl | Självkostnad (påläggsmetoden), bidragskalkyl, ABC, stegkalkyl |
+| Investering | NPV, IRR, payback, annuitet, känslighetsanalys, inflation, skatt, Monte Carlo |
+| Budget | Resultatbudget, likviditetsbudget, balansbudget och deras integration |
+| Standardkostnadsanalys | Volym-, pris- och effektivitetsavvikelser samt fasta omkostnadsavvikelser |
+| Kunskapstest | Frågor vars svar kontrolleras mot appens egna kalkylatorer |
 
-| Module | Kapitel | Section emphasis |
-|---|---|---|
-| Kalkyl | 4, 6, 7, 8 | Self cost (pålägg), bidragskalkyl, ABC kalkyl, stegkalkyl |
-| Investering | 10 (all sections) | NPV, IRR, payback, annuitet, känslighetsanalys, inflation, skatt, plus probabilistic risk extension |
-| Budget | 13, 14, 15 | Resultatbudget, likviditetsbudget, balansbudget, deras integration |
-| Standardkostnadsanalys | 17 | Volym , pris , effektivitetsavvikelser, fasta omkostnader |
-| Kunskapstest | 4 to 17 | Dynamic LLM generated questions verified against calculators |
-
-Out of scope for v1: kapitel 18 internprissättning, kapitel 19 projektstyrning, kapitel 20 benchmarking, kapitel 21 prestationsmätning, kapitel 22 sammanfattande perspektiv.
+Out of scope: internprissättning, projektstyrning, benchmarking, prestationsmätning och balanserat styrkort.
 
 ---
 
-## 2. Kalkylmodellen (Kapitel 4 to 8)
+## 2. Kalkylmodellen
 
-### 2.1 Självkostnadskalkyl med påläggsmetoden (kapitel 6)
+### 2.1 Självkostnadskalkyl med påläggsmetoden
 
 **Concept:** Allokerar samtliga kostnader (både direkta och indirekta) till en kalkylobjekt för att beräkna full självkostnad.
 
@@ -86,11 +54,11 @@ Självkostnad (SK) = TVK
 
 **Antaganden i appen:**
 * Förenklad fyra påläggsstruktur (MO, TO, AO, FO)
-* AO och FO baseras på TVK, vilket motsvarar Anderssons huvudfall
+* AO och FO baseras på TVK, vilket är det vanliga huvudfallet
 * Pålägg matas in som procent (12,5 betyder 12,5 %)
 
 **Begränsningar:**
-* Modellen hanterar inte uppdelning på kostnadsställen (kapitel 6.1 utvidgad fördelning utelämnas)
+* Modellen hanterar inte uppdelning på kostnadsställen (utvidgad fördelning utelämnas)
 * Fördelningen antas linjär; verkliga företag kan ha staffade satser
 
 ### 2.1.1 Prissättning med vinstpålägg
@@ -103,7 +71,7 @@ Vinstmarginal   = Vinst per styck / Pris
 
 Vinstmarginalen räknas på priset och blir därför lägre än vinstpålägget, som räknas på självkostnaden. Appen visar båda för att den skillnaden ofta blandas ihop.
 
-### 2.2 Bidragskalkyl (kapitel 8.1)
+### 2.2 Bidragskalkyl
 
 **Concept:** Skiljer rörliga från fasta kostnader och fokuserar på täckningsbidraget (TB) som varje produkt bidrar med till att täcka fasta kostnader och generera resultat.
 
@@ -120,7 +88,7 @@ Säkerhetsmarginal (%)              = Säkerhetsmarginal / Volym
 
 **Antaganden:**
 * Linjäritet i intäkter och rörliga kostnader inom relevant volymintervall
-* Fasta kostnader oförändrade inom intervallet (kapitel 9.2 linjära samband)
+* Fasta kostnader oförändrade inom intervallet (linjära samband)
 
 **Begränsningar:**
 * Modellen är kortperspektiv; alla kostnader antas vara fasta på lång sikt
@@ -128,13 +96,13 @@ Säkerhetsmarginal (%)              = Säkerhetsmarginal / Volym
 
 **Känslighetstabell:** Resultatet räknas om med pris, volym och rörlig kostnad ändrade ±10 %, en faktor i taget och allt annat lika. Den faktor som flyttar resultatet mest lyfts fram i en bildtext.
 
-### 2.3 Stegkalkyl (kapitel 8.3)
+### 2.3 Stegkalkyl
 
 **Concept:** Fördelar fasta kostnader stegvis på olika nivåer (produkt, produktgrupp, avdelning, företag) för att se vilken nivå som är lönsam.
 
 **Implementering i appen:** En förenklad stegkalkyl där användaren matar in särintäkter och särkostnader per steg och appen räknar fram TB efter varje nivå.
 
-### 2.4 Aktivitetsbaserad kalkylering, ABC (kapitel 7)
+### 2.4 Aktivitetsbaserad kalkylering, ABC
 
 **Concept:** Fördelar indirekta kostnader baserat på de aktiviteter som faktiskt orsakar kostnaden, snarare än volymbaserade pålägg. Kostnadsdrivare (cost drivers) styr fördelningen.
 
@@ -155,7 +123,7 @@ För varje produkt p:
 * Kostnadsdrivare är linjärt relaterade till resursförbrukning
 * Inga gemensamma fasta kostnader på företagsnivå utöver det som fördelas via aktiviteter
 
-**Pedagogisk poäng:** ABC visar tydligt skillnaden mot påläggsmetoden när produkter har olika resursanspråk på indirekta aktiviteter (kapitel 7.4 för och nackdelar).
+**Pedagogisk poäng:** ABC visar tydligt skillnaden mot påläggsmetoden när produkter har olika resursanspråk på indirekta aktiviteter.
 
 **Jämförelse med traditionell fördelning:** Appen fördelar samma totala omkostnader i proportion till produkternas direkta kostnad (ett enda påläggstal) och visar skillnaden mot ABC per produkt:
 
@@ -170,9 +138,9 @@ En positiv skillnad betyder att produkten drar mer av aktiviteterna än dess sto
 
 ---
 
-## 3. Investeringsbedömning (Kapitel 10)
+## 3. Investeringsbedömning
 
-### 3.1 Nuvärdesmetoden, NPV (kapitel 10.4)
+### 3.1 Nuvärdesmetoden, NPV
 
 **Formel:**
 
@@ -193,7 +161,7 @@ CF_n' = CF_n plus Restvärde plus Rörelsekapital
 
 **Beslutsregel:** Investera om NPV > 0. Vid val mellan flera ömsesidigt uteslutande projekt, välj högst NPV (förutsatt jämförbar livslängd).
 
-### 3.2 Internräntemetoden, IRR (kapitel 10.5)
+### 3.2 Internräntemetoden, IRR
 
 **Formel:**
 
@@ -205,15 +173,15 @@ NPV(IRR) = 0    →    lös ut IRR
 
 **Beslutsregel:** Investera om IRR > kalkylränta. Vid icke konventionella kassaflöden (flera teckenbyten) kan flera IRR existera; appen varnar.
 
-### 3.3 Återbetalningsmetoden, payback (kapitel 10.3)
+### 3.3 Återbetalningsmetoden, payback
 
 **Formel (odiskonterad):** Det år då kumulativt kassaflöde först blir större än eller lika med 0, linjärt interpolerat.
 
 **Formel (diskonterad):** Samma men varje CF diskonteras med (1 plus r)^t innan summering.
 
-**Beslutsregel:** Investera om payback mindre än eller lika med accepterad gräns. Notera kapitel 10.3 kritik: ignorerar kassaflöden efter payback år.
+**Beslutsregel:** Investera om payback mindre än eller lika med accepterad gräns. Notera kritiken: ignorerar kassaflöden efter payback år.
 
-### 3.4 Annuitetsmetoden (kapitel 10.6)
+### 3.4 Annuitetsmetoden
 
 **Formel:**
 
@@ -225,7 +193,7 @@ Används när investeringar med olika livslängd ska jämföras (ekvivalent års
 
 **Implementering i jämförelsen:** Har de två alternativen samma livslängd rangordnas de efter NPV. Har de olika livslängd rangordnas de efter annuiteten av NPV (`Annuitet = NPV × r / (1 minus (1 plus r)^(minus n))`), eftersom det längre alternativet annars får fler år att samla nuvärde. Antagandet är att alternativen kan upprepas. Appen ritar båda alternativens NPV-profiler och markerar Fishers skärningspunkt, den kalkylränta där alternativen har samma NPV (internräntan för differensen mellan kassaflödena).
 
-### 3.5 Inflation och skatt (kapitel 10.11)
+### 3.5 Inflation och skatt
 
 **Nominal vs reell ränta (Fishers samband):**
 
@@ -250,7 +218,7 @@ Grundinvesteringen hämtas från fliken Grundläggande metoder och betalas år 0
 * Ingen förlustavdrag mellan år (negativ skattebas ger 0 i skatt, inte återbäring)
 * Konstant skattesats över investeringens livslängd
 
-### 3.6 Känslighetsanalys (kapitel 10.9)
+### 3.6 Känslighetsanalys
 
 **Concept:** Mäter NPV:s känslighet mot variationer i en parameter (kassaflöde, ränta eller grundinvestering) för att identifiera kritiska antaganden.
 
@@ -258,7 +226,7 @@ Grundinvesteringen hämtas från fliken Grundläggande metoder och betalas år 0
 
 **Pedagogisk poäng:** Synliggör vilka antaganden som är robusta och vilka som är ömtåliga. Kompletterar punktestimaten med beslutsrelevant osäkerhetsbild.
 
-### 3.7 Monte Carlo simulering (utvidgning av kapitel 10.9)
+### 3.7 Monte Carlo simulering
 
 **Motivation:** Klassisk känslighetsanalys varierar en parameter åt gången. I verkligheten varierar flera parametrar samtidigt, och kombinationen av variationer ger en sannolikhetsfördelning för NPV.
 
@@ -281,9 +249,9 @@ Grundinvesteringen hämtas från fliken Grundläggande metoder och betalas år 0
 
 ---
 
-## 4. Budget och budgetering (Kapitel 13 till 15)
+## 4. Budget och budgetering
 
-### 4.1 Budgetens roll (kapitel 13)
+### 4.1 Budgetens roll
 
 Budget är ett ekonomiskt styrinstrument som översätter mål till mätbara åtaganden. Tre huvudbudgetar bildar tillsammans en konsistent bild:
 * **Resultatbudget** prognosticerar intäkter, kostnader och resultat (resultaträkning)
@@ -292,7 +260,7 @@ Budget är ett ekonomiskt styrinstrument som översätter mål till mätbara åt
 
 Dessa tre måste vara internt konsistenta: resultatet i resultatbudgeten påverkar eget kapital i balansbudgeten, och kassaflödet i likviditetsbudgeten plus kassaminskningar/ökningar måste stämma med förändringen i likvida medel mellan ingående och utgående balansräkning.
 
-### 4.2 Resultatbudget (kapitel 14.2)
+### 4.2 Resultatbudget
 
 ```
 Försäljning minus Rörliga kostnader = Bruttoresultat
@@ -302,7 +270,7 @@ Rörelseresultat minus Finansiella kostnader = Resultat före skatt
 Resultat före skatt × (1 minus skattesats) = Årets resultat
 ```
 
-### 4.3 Likviditetsbudget (kapitel 14.2)
+### 4.3 Likviditetsbudget
 
 Periodiserade poster i resultatbudgeten ska översättas till kassabasis. I förenklad form:
 
@@ -373,13 +341,13 @@ Ingående kundfordringar och leverantörsskulder betalas jämnt under den först
 
 ---
 
-## 5. Standardkostnadsanalys (Kapitel 17)
+## 5. Standardkostnadsanalys
 
 ### 5.1 Avvikelseuppdelning för rörliga direkta kostnader
 
 **Total avvikelse** = Verklig kostnad minus Standardkostnad (omräknad till verklig volym)
 
-Decomposed into three components per kapitel 17.2 till 17.4:
+Decomposed into three components:
 
 ```
 Volymavvikelse        = (Verklig volym minus Standard volym) × Standard pris × Standard förbrukning per styck
@@ -396,7 +364,7 @@ Effektivitetsavvikelse = (Verklig förbrukning per styck minus Standard förbruk
 
 **Flera kostnadsslag:** Varje rörligt kostnadsslag (till exempel direkt material, direkt lön och rörliga omkostnader) har eget pris och egen förbrukning per tillverkad styck men samma produktionsvolym. Uppdelningen görs per kostnadsslag och summeras.
 
-### 5.2 Fasta omkostnader (kapitel 17.7)
+### 5.2 Fasta omkostnader
 
 Fasta omkostnader fördelas på produkterna med en sats per styck som bygger på normalvolymen. Avvikelsen delas i två delar:
 
@@ -452,7 +420,7 @@ The LLM is instructed to write in a hybrid register that blends banking precisio
 1. **Antagande** (one or two sentences stating assumptions)
 2. **Beräkning** (the math, citing the user's actual input numbers)
 3. **Tolkning** (interpretation in professional Swedish)
-4. **Källor och förbehåll** (kapitel reference and one limitation)
+4. **Källor och förbehåll**
 
 The model is granted natural latitude to deviate from this structure when a topic genuinely demands a different shape (for example, a Q&A about chart reading), but the four section structure is the strong default.
 
@@ -460,14 +428,14 @@ The model is granted natural latitude to deviate from this structure when a topi
 
 Drawn from humanizer principles applied as upstream guidance:
 
-* Use precise Swedish ekonomistyrning terminology consistent with Andersson's book
+* Use precise, established Swedish ekonomistyrning terminology
 * Avoid known AI tells: do not use "delve", "tapestry", "navigate" as buzzwords, "It is important to note", "In conclusion", or breathless transitions
 * Prefer concrete over abstract: cite the user's exact numbers rather than generic phrasing
 * Measured confidence: hedge only when warranted, never pile multiple hedges in one sentence
 * Vary sentence length naturally; avoid formulaic three sentence paragraphs
 * Never use em dashes or en dashes (use commas, parentheses, or sentence breaks instead)
 * Currency always "kr" lowercase, decimals comma, thousands separated by non breaking space
-* Cite kapitel references as "kapitel 10.4" not "Kapitel 10, avsnitt 4"
+* Never name a textbook, author or publisher, and never cite chapter numbers
 
 ### 6.5 Two layer humanizer architecture
 
@@ -560,7 +528,7 @@ Without the explanation service every explanation still works from the student's
 
 The free-text chat and "Förklara djupare" need the service and are hidden offline instead of answering "not available".
 
-A user who calculates NPV for an LLM-generated svensk exempelfirma with diskonteringsränta 8 % and 10 års kassaflöde gets an explanation that names the firm, cites 8 %, walks through years 1 to 10 with their actual values, and references kapitel 10.4. A different user with different inputs gets a different explanation. This is structurally generic AI output cannot achieve, by design.
+A user who calculates NPV for an LLM-generated svensk exempelfirma with diskonteringsränta 8 % and 10 års kassaflöde gets an explanation that names the firm, cites 8 %, walks through years 1 to 10 with their actual values, and names the method it uses. A different user with different inputs gets a different explanation. This is structurally generic AI output cannot achieve, by design.
 
 ---
 
@@ -696,15 +664,15 @@ Each module page starts with `page_header(...)`: eyebrow with chapter, one `h1`,
 * Inga användarkonton, ingen molnlagring av scenarier
 * Mobil responsivitet är begränsad till Streamlits standardbeteende
 * Monte Carlo antar normalfördelning och oberoende mellan parametrar (korrelation mellan årens kassaflöden kan väljas)
-* Stegkalkyl är förenklad i förhållande till kapitel 8.3 fullständiga formulering
+* Stegkalkyl är förenklad i förhållande till en fullständig formulering
 * LLM kan producera grammatiskt klumpig svenska i långa svar
 
 ### 9.2 Planerad utvidgning
 
-* Internprissättning (kapitel 18)
-* Projektstyrning (kapitel 19) med Gantt visualisering
-* Benchmarking (kapitel 20)
-* Balanced scorecard (kapitel 21)
+* Internprissättning
+* Projektstyrning med Gantt visualisering
+* Benchmarking
+* Balanced scorecard
 * PDF rapportexport utöver Excel
 * Persistent användarprofil med scenariohistorik
 * Finetuning av Qwen3 på svenska ekonomistyrning korpus
@@ -713,7 +681,6 @@ Each module page starts with `page_header(...)`: eyebrow with chapter, one `h1`,
 
 ## 11. Referenser
 
-* Andersson, Göran. *Ekonomistyrning: beslut och handling*. Studentlitteratur. (Primärkälla.)
 * Brealey, R., Myers, S., Allen, F. *Principles of Corporate Finance*. (Inspiration för Monte Carlo extensionen.)
 * Streamlit dokumentation. https://docs.streamlit.io
 * Plotly Python dokumentation. https://plotly.com/python

@@ -1,6 +1,5 @@
 """Standardkostnadsanalys - Variance analysis for standard costing.
 
-Kapitel 17 i Andersson, Ekonomistyrning: beslut och handling.
 All UI strings in Swedish.
 
 Tab 1 decomposes several variable cost items (material, lön, rörliga
@@ -175,7 +174,6 @@ header_actions = page_header(
         "Bryt ner i volym-, pris- och effektivitetsavvikelser för rörliga kostnader, "
         "och i budget- och volymavvikelse för fasta omkostnader.")
     ),
-    chapter=t("Kap. 17"),
 )
 
 # Sign convention, visible on every tab (the bottom caption stays too).
@@ -194,7 +192,7 @@ tab1, tab2, tab3 = st.tabs([
 ])
 
 # ===========================================================================
-# TAB 1 -- RÖRLIGA KOSTNADER (kapitel 17.2-17.4)
+# TAB 1 -- RÖRLIGA KOSTNADER
 # ===========================================================================
 
 with tab1:
@@ -487,7 +485,7 @@ with tab1:
         st.rerun()
 
 # ===========================================================================
-# TAB 2 -- FASTA OMKOSTNADER (kapitel 17.7)
+# TAB 2 -- FASTA OMKOSTNADER
 # ===========================================================================
 
 with tab2:

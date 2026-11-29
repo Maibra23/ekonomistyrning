@@ -1,6 +1,5 @@
 """Budget och budgetering - three linked budgets plus a monthly cash budget.
 
-Kapitel 13-15 i Andersson, Ekonomistyrning: beslut och handling.
 All UI strings in Swedish.
 
 Steg 1-3 build resultat-, likviditets- and balansbudget for the year.
@@ -209,7 +208,6 @@ header_actions = page_header(
         t("Bygg resultatbudget, likviditetsbudget och balansbudget steg för steg. "
         "Generera ett fiktivt exempelföretag eller fyll i egna siffror.")
     ),
-    chapter=t("Kap. 13–15"),
 )
 
 # Status stepper: filled once every step is computed (before the analysis).

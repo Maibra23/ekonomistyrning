@@ -66,7 +66,7 @@ ingen funktion är beroende av modellens språk.
 
 **Kvarvarande risk:** Grammatiska fel kan fortfarande passera. Vissa
 nyanser i svenska ekonomistyrningstexter är subtila och en finetuned
-modell på Andersson-korpus skulle ge betydligt bättre resultat. Detta
+modell på svensk ekonomistyrningstext skulle ge betydligt bättre resultat. Detta
 planeras i v3.
 
 ### Numerisk hallucination 🟡 (varning i gränssnittet)
@@ -213,53 +213,52 @@ mellan vad som ser bra ut och vad som faktiskt går att bygga snabbt.
 
 ## 3.3 Omfattnings och täckningsbegränsningar
 
-### 5 av 23 kapitel täcks 🟡
+### Ämnesområden som inte täcks 🟡
 
-Andersson har 23 kapitel. Appen täcker kapitel 4 (grundläggande),
-6 (självkostnad), 7 (ABC), 8 (bidrag), 10 (investering), 13-15 (budget)
-och 17 (standardkostnad). Kapitel 11 (effektivitet), 12 (kvalitet),
-16 (kalkylprinciper i tjänsteföretag), 18 (transferpriser) och 19-22
-(strategisk styrning, balanserat styrkort, prestandamätning) saknas.
+Appen täcker produktkalkylering (självkostnad, ABC, bidragskalkyl),
+investeringsbedömning, budgetering och standardkostnadsanalys.
+Effektivitet och produktivitet, kvalitetsstyrning, kalkylering i
+tjänsteföretag, internprissättning och strategisk styrning (balanserat
+styrkort, prestationsmätning) saknas.
 
 **Aktuell hantering:** Ingen, det är ett medvetet scope-val.
 
-**Planerad lösning:** v2 lägger till kapitel 11 och 12. v3 adresserar
-16, 18 till 22.
+**Planerad lösning:** v2 lägger till effektivitet och kvalitetsstyrning.
+v3 adresserar övriga områden.
 
 ### Ingen täckning av kvalitativt material 🟡
 
-Anderssons bok har långa avsnitt om organisationskultur, beslutspsykologi
+Ekonomistyrning omfattar också organisationskultur, beslutspsykologi
 och strategiska överväganden. Inget av detta passar in i en
 kalkyl-app.
 
 **Aktuell hantering:** Ingen. Appen fokuserar medvetet på det räknebara.
 
 **Kvarvarande risk:** En student som bara använder appen missar den
-mjuka delen av boken.
+kvalitativa delen av ämnet.
 
-### Inga faktiska övningsuppgifter från boken 🟡
+### Fiktiva övningsuppgifter 🟡
 
-Anderssons övningsfacit är upphovsrättsskyddat. Appens scenarier är
-fiktiva men följer samma struktur som typiska bokuppgifter.
+Appens scenarier och frågor är egna och fiktiva. Inga övningsuppgifter
+från läroböcker återges.
 
-**Aktuell hantering:** Dynamisk scenariovariation så att studenten ser nya företag i stället för en
-fast uppsättning. Detta minskar känslan av läroboksexempel utan att
-kopiera material.
+**Aktuell hantering:** Dynamisk scenariovariation så att studenten ser
+nya företag i stället för en fast uppsättning.
 
-**Planerad lösning:** v3 utforskar partnerskap med förlag eller lärosäten
-för att få tillgång till officiella övningsuppgifter under licens.
+**Planerad lösning:** v3 utforskar samarbete med lärosäten för att få
+tillgång till licensierade övningsuppgifter.
 
 ### Stegkalkyl förenklad 🟡
 
-Andersson kapitel 6.7 beskriver flera varianter av stegkalkyl
+Stegkalkyl finns i flera varianter
 (produktnivå, marknadsnivå, företagsnivå). Appen implementerar en
 generisk variant där användaren själv definierar steg.
 
 **Aktuell hantering:** Den generiska varianten täcker majoriteten av
 praktiska fall. Användaren kan modellera valfri hierarki.
 
-**Kvarvarande risk:** En student som söker en specifik mallstruktur från
-boken hittar inte den.
+**Kvarvarande risk:** En student som söker en specifik mallstruktur
+hittar inte den.
 
 ### Monte Carlo antar normalfördelning 🟢 (korrelation mellan år valbar)
 
@@ -399,8 +398,7 @@ sidomenyn). Uträkningar, regelbaserade tolkningar och offline-förklaringar
 översätts också. Förklaringar från förklaringstjänsten och quizfrågorna är
 däremot alltid på svenska, och sidan säger det.
 
-**Aktuell hantering:** Målgruppen är svenska ekonomistudenter och
-kapitelreferenserna pekar mot den svenska boken.
+**Aktuell hantering:** Målgruppen är svenska ekonomistudenter.
 
 **Planerad lösning:** Engelska tutorpromptar och översatta frågemallar.
 
@@ -499,22 +497,21 @@ en kompetent granskare ser att integrationen är genomtänkt men inte
 Appen behandlar inga derivat, optioner, real options eller
 stokastiska processer utöver Monte Carlo.
 
-**Aktuell hantering:** Ingen. Boken Andersson är på grundnivå.
+**Aktuell hantering:** Ingen. Appen är på grundnivå.
 
 ---
 
 ## 3.7 Juridiska och etiska begränsningar
 
-### Referens till Anderssons bok är fair use, men gränsfall 🟡
+### Inga läroboksreferenser 🟢
 
-Appen citerar inte boken ordagrant men refererar tydligt till kapitel
-och avsnitt. Detta är fair use i svenska sammanhang men gränsfall.
+Appen namnger ingen lärobok, författare eller förlag och visar inga
+kapitelnummer. Alla scenarier och frågor är egna och fiktiva.
 
-**Aktuell hantering:** Inga citat över en mening, inga reproducerade
-övningsuppgifter, alla scenarier fiktiva.
-
-**Planerad lösning:** Om förlaget begär det kan referenserna bli mer
-allmänna.
+**Aktuell hantering:** Tutorprompten förbjuder sådana referenser,
+humanizern tar bort kapitelnummer som ändå dyker upp och
+`tests/test_no_book_references.py` stoppar bygget om en kapitelreferens
+hamnar i en levererad fil.
 
 ### HF Inference Providers ser prompts 🟡
 
@@ -544,9 +541,9 @@ cookies utöver Streamlits egna session cookies.
 2. **Qwen3 svenska kvalitet** (🟡). Modellen är inte en svensk
    ekonomistyrningsexpert. Ordlistan i systempromten och humanizern
    städar mycket men inte allt.
-3. **5 av 23 kapitel** (🟡). Appen är inte en komplett ersättning för
-   boken. Den är en interaktiv komplettering till de mest räknebara
-   delarna.
+3. **Avgränsat ämnesområde** (🟡). Appen täcker inte hela
+   ekonomistyrningen. Den är en interaktiv komplettering till de mest
+   räknebara delarna.
 4. **Ingen användarvalidering före lansering** (🟡). Alla designval är
    hypoteser. Riktig feedback samlas in efter lansering.
 5. **Stort omfång för ett enpersonsprojekt** (🟡). En kritisk reviewer

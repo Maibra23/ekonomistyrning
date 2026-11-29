@@ -86,24 +86,23 @@ def render_landing() -> None:
         )
     )
     modules = [
-        (t("Beräkna"), t("Kalkylering"), t("Kap. 4, 6–8"), "pages/1_Kalkyl.py",
+        (t("Beräkna"), t("Kalkylering"), "pages/1_Kalkyl.py",
          t("Självkostnad med prissättning, bidragskalkyl med "
          "känslighet och ABC jämfört med traditionell fördelning.")),
-        (t("Bedöm"), t("Investering"), t("Kap. 10"), "pages/2_Investering.py",
+        (t("Bedöm"), t("Investering"), "pages/2_Investering.py",
          t("NPV, IRR, payback och annuitet med restvärde och "
          "rörelsekapital, NPV-profil, känslighet och Monte Carlo.")),
-        (t("Planera"), t("Budget"), t("Kap. 13–15"), "pages/3_Budget.py",
+        (t("Planera"), t("Budget"), "pages/3_Budget.py",
          t("Resultat-, likviditets- och balansbudget som går ihop, "
          "nyckeltal och likviditetsbudget per månad.")),
-        (t("Följ upp"), t("Standardkostnadsanalys"), t("Kap. 17"),
-         "pages/4_Standardkostnadsanalys.py",
+        (t("Följ upp"), t("Standardkostnadsanalys"), "pages/4_Standardkostnadsanalys.py",
          t("Volym-, pris- och effektivitetsavvikelser per kostnadsslag "
          "samt budget- och volymavvikelse för fasta omkostnader.")),
-        (t("Pröva"), t("Kunskapstest"), t("Kap. 4–17"), "pages/5_Kunskapstest.py",
+        (t("Pröva"), t("Kunskapstest"), "pages/5_Kunskapstest.py",
          t("Obegränsat med frågor vars svar räknas fram av "
          "kalkylatorerna, med lösning steg för steg.")),
     ]
-    # Each module card is itself the navigation: role, title, chapter badge,
+    # Each module card is itself the navigation: role, title,
     # description and a link, replacing the old map plus separate link row.
     # A wrapping row rather than st.columns: five cards in a row on wide
     # screens, fewer per row when they would get too narrow (1024 px), so
@@ -111,11 +110,10 @@ def render_landing() -> None:
     # soft hyphen lets the long Swedish module name break at its compound
     # joint (no effect in English).
     card_row = st.container(horizontal=True, gap="medium", key="eks_module_cards")
-    for role, title, tag, path, desc in modules:
+    for role, title, path, desc in modules:
         title = title.replace("Standardkostnads", "Standardkostnads­")
         with card_row.container(border=True):
             st.html(module_card_head(role, title))
-            st.badge(tag)
             st.html(module_card_desc(desc))
             st.page_link(path, label=t("Öppna →"))
 
@@ -133,13 +131,11 @@ def render_landing() -> None:
     with st.expander(t("Om appen"), expanded=False):
         st.markdown(
             t(
-                "Den här applikationen omvandlar teorin i Göran Anderssons "
-                "*Ekonomistyrning: beslut och handling* (Studentlitteratur) till "
+                "Den här applikationen gör ekonomistyrningens metoder till "
                 "praktisk övning. Mata in egna siffror eller ladda färdiga "
                 "exempelföretag och se kalkyler, investeringsbedömningar, budgetar "
                 "och avvikelseanalyser växa fram med interaktiv visualisering.\n\n"
-                "Alla exempelföretag är fiktiva. Ingen koppling till boken eller "
-                "förlaget.\n\n"
+                "Alla exempelföretag är fiktiva.\n\n"
                 "**Integritet:** Mata inte in känsliga personuppgifter. Inmatade "
                 "uppgifter kan komma att behandlas av extern tjänsteleverantör."
             )

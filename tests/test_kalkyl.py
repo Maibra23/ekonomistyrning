@@ -1,7 +1,7 @@
 """Tests for kalkyl calculation functions.
 
 All expected values are hand-calculated and cross-checked against
-Swedish management accounting methodology (Andersson, Ekonomistyrning).
+standard Swedish management accounting methodology.
 """
 from __future__ import annotations
 

@@ -21,7 +21,7 @@ from utils.standardkost import variance_decomposition_rorlig
 
 _REQUIRED = {
     "id", "fraga", "scenario", "given_data", "ratt_svar", "berakning_steg",
-    "forklaring", "kapitel_referens", "kapitelkluster", "difficulty",
+    "forklaring", "kapitelkluster", "difficulty",
     "question_type", "enhet",
 }
 

@@ -13,7 +13,6 @@
     "ratt_svar": 0,
     "berakning_steg": "1. Direkt material: 1 200 kr. 2. Materialomkostnad: 1 200 × 0,10 = 120 kr. 3. Direkt lön: 800 kr. 4. Tillverkningsomkostnad: 800 × 1,50 = 1 200 kr. 5. Tillverkningskostnad (TVK): 1 200 + 120 + 800 + 1 200 = 3 320 kr. 6. Affärsomkostnadspålägg (AffO): 3 320 × 0,25 = 830 kr. 7. Självkostnad per enhet: 3 320 + 830 = 4 150 kr.",
     "forklaring": "Självkostnaden beräknas genom att addera materialomkostnad, tillverkningsomkostnad och affärsomkostnad (administrations- och försäljningsomkostnad) ovanpå de direkta kostnaderna. Påläggsmetoden fördelar indirekta kostnader proportionellt mot valda fördelningsnycklar: MO på direkt material, TO på direkt lön och AffO på tillverkningskostnaden.",
-    "kapitel_referens": "kapitel 6",
     "kapitelkluster": "kalkyl",
     "difficulty": "medel",
     "question_type": "flerval"
@@ -31,7 +30,6 @@
     "ratt_svar": 99000,
     "berakning_steg": "1. Täckningsbidrag per styck: 85 − 52 = 33 kr/st. 2. Totalt täckningsbidrag: 33 × 3 000 = 99 000 kr/månad.",
     "forklaring": "Täckningsbidraget (TB) är skillnaden mellan försäljningsintäkt och rörliga kostnader. Det visar hur mycket varje såld enhet bidrar till att täcka de fasta kostnaderna och ge vinst.",
-    "kapitel_referens": "kapitel 8",
     "kapitelkluster": "kalkyl",
     "difficulty": "latt",
     "question_type": "numerisk"
@@ -55,7 +53,6 @@
     "ratt_svar": 0,
     "berakning_steg": "1. Kostnadsdrivare orderhantering: 200 000 / (20+80) = 200 000 / 100 = 2 000 kr/order. 2. Kostnadsdrivare maskinbearbetning: 600 000 / (400+1600) = 600 000 / 2 000 = 300 kr/maskintimme. 3. Alfa: direkt material 500 × 150 = 75 000 kr; orderhantering 20 × 2 000 = 40 000 kr; maskinbearbetning 400 × 300 = 120 000 kr; total 235 000 kr / 500 enheter = 470 kr/st. 4. Beta: direkt material 2 000 × 90 = 180 000 kr; orderhantering 80 × 2 000 = 160 000 kr; maskinbearbetning 1 600 × 300 = 480 000 kr; total 820 000 kr / 2 000 enheter = 410 kr/st. 5. Alfa har högre självkostnad per enhet (470 > 410).",
     "forklaring": "ABC-kalkylering fördelar indirekta kostnader baserat på aktiviteter och kostnadsdrivare. Småskalig produktion (Alfa) får ofta högre kostnad per enhet än storskalig (Beta) när volymoberoende kostnader (som orderhantering) fördelas mer rättvisande.",
-    "kapitel_referens": "kapitel 7",
     "kapitelkluster": "kalkyl",
     "difficulty": "svar",
     "question_type": "flerval"
@@ -72,7 +69,6 @@
     "ratt_svar": 1200,
     "berakning_steg": "1. Täckningsbidrag per styck: 199 − 89 = 110 kr/st. 2. Kritisk punkt (nollpunkt): 132 000 / 110 = 1 200 enheter.",
     "forklaring": "Kritisk punkt (nollpunkt, break-even) är den försäljningsvolym där totala intäkter är lika med totala kostnader. Beräknas som fasta kostnader dividerat med täckningsbidrag per styck.",
-    "kapitel_referens": "kapitel 8",
     "kapitelkluster": "kalkyl",
     "difficulty": "latt",
     "question_type": "numerisk"
@@ -91,7 +87,6 @@
     "ratt_svar": 2,
     "berakning_steg": "1. Relevant kostnad vid intern tillverkning: rörlig kostnad 5 000 × 45 = 225 000 kr + särkostnad som bortfaller 50 000 = 275 000 kr. 2. Relevant kostnad vid externt köp: 5 000 × 55 = 275 000 kr. 3. Samkostnaden 80 000 kr är inte relevant eftersom den består oavsett beslut. 4. Skillnad: 275 000 − 275 000 = 0 kr. Alternativen är likvärdiga ur ren kostnadssynvinkel.",
     "forklaring": "Vid köp-eller-tillverka-beslut ska man enbart beakta relevanta kostnader, det vill säga särkostnader som påverkas av beslutet. Samkostnader som består oavsett beslut är irrelevanta. När de relevanta kostnaderna är lika får andra faktorer som kvalitet, leveranssäkerhet och strategisk kontroll vara avgörande.",
-    "kapitel_referens": "kapitel 8",
     "kapitelkluster": "kalkyl",
     "difficulty": "medel",
     "question_type": "flerval"
@@ -110,7 +105,6 @@
     "ratt_svar": 178744,
     "berakning_steg": "1. Nusummefaktor 10 %, 5 år: (1 − 1,10^−5) / 0,10 = 3,7908. 2. Nuvärde av årliga inbetalningar: 250 000 × 3,7908 = 947 697 kr. 3. Nuvärdefaktor restvärde år 5: 1 / 1,10^5 = 0,6209. 4. Nuvärde restvärde: 50 000 × 0,6209 = 31 046 kr. 5. NPV: 947 697 + 31 046 − 800 000 = 178 744 kr (positivt nuvärde, investeringen är lönsam).",
     "forklaring": "Nuvärdesmetoden diskonterar alla framtida kassaflöden till nuvärde med kalkylräntan. Om NPV är positivt är investeringen lönsam. Nusummefaktorn för 5 år och 10 % är 3,7908, och nuvärdefaktorn för år 5 är 0,6209.",
-    "kapitel_referens": "kapitel 10",
     "kapitelkluster": "investering",
     "difficulty": "medel",
     "question_type": "numerisk"
@@ -128,7 +122,6 @@
     "ratt_svar": 0,
     "berakning_steg": "1. Vid IRR ska nuvärdet av kassaflödena vara lika med grundinvesteringen: 140 000 × nusummefaktor = 500 000. 2. Nusummefaktor = 500 000 / 140 000 = 3,5714. 3. Slå upp i tabell för 5 år: faktor 3,6048 motsvarar 12 %, faktor 3,5172 motsvarar 13 %. 4. Interpolation ger IRR ≈ 12,4 % (cirka 12 %). 5. Eftersom IRR (≈ 12 %) överstiger kalkylräntan (8 %) är investeringen lönsam.",
     "forklaring": "Internräntan (IRR) är den ränta som ger NPV = 0. Om IRR överstiger kalkylräntan är investeringen lönsam. Beräkningen görs genom att hitta den ränta där nusummefaktorn matchar kvoten grundinvestering/årligt överskott.",
-    "kapitel_referens": "kapitel 10",
     "kapitelkluster": "investering",
     "difficulty": "medel",
     "question_type": "flerval"
@@ -145,7 +138,6 @@
     "ratt_svar": 3.5,
     "berakning_steg": "1. Ackumulerat kassaflöde år 1: 300 000 kr. 2. Ackumulerat år 2: 600 000 kr. 3. Ackumulerat år 3: 600 000 + 400 000 = 1 000 000 kr. 4. Återstående efter år 3: 1 200 000 − 1 000 000 = 200 000 kr. 5. Andel av år 4: 200 000 / 400 000 = 0,5 år. 6. Payback-tid: 3 + 0,5 = 3,5 år.",
     "forklaring": "Payback-metoden beräknar hur lång tid det tar innan investeringen är återbetald. Metoden tar inte hänsyn till tidsvärdet av pengar eller kassaflöden efter payback-tiden.",
-    "kapitel_referens": "kapitel 10",
     "kapitelkluster": "investering",
     "difficulty": "latt",
     "question_type": "numerisk"
@@ -166,7 +158,6 @@
     "ratt_svar": 1,
     "berakning_steg": "1. Annuitetsfaktor 5 år, 10 %: 0,10 / (1 − 1,10^−5) = 0,2638. 2. Truck A annuitetskostnad: 400 000 × 0,2638 = 105 520 kr/år. Annuitetsöverskott: 120 000 − 105 520 = 14 480 kr/år. 3. Annuitetsfaktor 8 år, 10 %: 0,10 / (1 − 1,10^−8) = 0,1874. 4. Truck B annuitetskostnad: 600 000 × 0,1874 = 112 466 kr/år. Annuitetsöverskott: 155 000 − 112 466 = 42 534 kr/år. 5. Truck B ger högre årlig annuitet (42 534 > 14 480) och är därmed mest lönsam.",
     "forklaring": "Annuitetsmetoden används för att jämföra investeringar med olika livslängd genom att omvandla nuvärde till en likvärdig årlig kostnad eller intäkt. Annuitetsfaktorn beror på kalkylränta och livslängd.",
-    "kapitel_referens": "kapitel 10",
     "kapitelkluster": "investering",
     "difficulty": "svar",
     "question_type": "flerval"
@@ -184,7 +175,6 @@
     "ratt_svar": 140000,
     "berakning_steg": "1. Årlig avskrivning (linjär): 500 000 / 5 = 100 000 kr/år. 2. Ränta år 1 på bokfört värde vid årets början: 500 000 × 0,08 = 40 000 kr. 3. Kapitalkostnad år 1: 100 000 + 40 000 = 140 000 kr.",
     "forklaring": "Med nominell metod beräknas kapitalkostnaden som summan av linjär avskrivning och ränta på bokfört värde vid årets början. Räntan minskar efterhand som det bokförda värdet sjunker.",
-    "kapitel_referens": "kapitel 10",
     "kapitelkluster": "investering",
     "difficulty": "latt",
     "question_type": "numerisk"
@@ -203,7 +193,6 @@
     "ratt_svar": 2,
     "berakning_steg": "1. Resultatbudgeten visar intäkter och kostnader för perioden. 2. Försäljningsintäkter är en intäkt och ingår. 3. Varuinköp redovisas som kostnad sålda varor. 4. Avskrivningar är en periodiserad kostnad. 5. Amortering är däremot en återbetalning av lånets kapitalbelopp och påverkar balansräkningen och likviditetsbudgeten, men inte resultatbudgeten. Det är räntekostnaden (inte amorteringen) som påverkar resultatet.",
     "forklaring": "Resultatbudgeten innehåller endast resultatpåverkande poster (intäkter och kostnader). Amortering är en finansiell transaktion som minskar långfristig skuld och påverkar likviditeten, men inte resultatet.",
-    "kapitel_referens": "kapitel 13",
     "kapitelkluster": "budget",
     "difficulty": "latt",
     "question_type": "flerval"
@@ -223,7 +212,6 @@
     "ratt_svar": 200000,
     "berakning_steg": "1. Summa rörliga kostnader: 540 000 + 450 000 + 180 000 = 1 170 000 kr. 2. Summa fasta kostnader: 350 000 + 80 000 = 430 000 kr. 3. Resultat före skatt: 1 800 000 − 1 170 000 − 430 000 = 200 000 kr.",
     "forklaring": "Resultat före skatt i en resultatbudget är intäkter minus samtliga kostnader (rörliga, fasta och avskrivningar) men före skatt och finansiella poster. Här ingår inga finansiella poster i underlaget.",
-    "kapitel_referens": "kapitel 13",
     "kapitelkluster": "budget",
     "difficulty": "latt",
     "question_type": "numerisk"
@@ -244,7 +232,6 @@
     "ratt_svar": 0,
     "berakning_steg": "1. Inbetalningar i mars = försäljning februari (30 dagars kredittid): 500 000 kr. 2. Totala utbetalningar i mars: 350 000 + 180 000 + 45 000 = 575 000 kr. 3. Likviditetsförändring mars: 500 000 − 575 000 = −75 000 kr. 4. Utgående kassa mars: 75 000 + (−75 000) = 0 kr.",
     "forklaring": "Likviditetsbudgeten visar in- och utbetalningar per period, inte intäkter och kostnader. Kredittiden förskjuter kundinbetalningarna en månad. När utbetalningarna överstiger inbetalningarna minskar kassan med mellanskillnaden.",
-    "kapitel_referens": "kapitel 14",
     "kapitelkluster": "budget",
     "difficulty": "medel",
     "question_type": "numerisk"
@@ -262,7 +249,6 @@
     "ratt_svar": 0,
     "berakning_steg": "1. Nollbasbudgetering kräver att varje budgetpost motiveras från noll inför varje period. 2. Detta är en variant av uppbyggnadsmetoden där enhetscheferna bygger upp sina budgetar nedifrån och upp. 3. Övriga metoder antar att tidigare nivåer är giltiga utgångspunkter (rullande, nedbrytning, iterativ).",
     "forklaring": "Uppbyggnadsmetoden, ibland kallad nollbasbudgetering, kräver att enhetscheferna motiverar samtliga kostnader från grunden inför varje budgetperiod. Metoden är tidskrävande men förhindrar att gamla, omotiverade kostnader rullar vidare.",
-    "kapitel_referens": "kapitel 14",
     "kapitelkluster": "budget",
     "difficulty": "medel",
     "question_type": "flerval"
@@ -280,7 +266,6 @@
     "ratt_svar": 0,
     "berakning_steg": "1. Volymavvikelse på försäljningssidan = (Faktisk volym − Budgeterad volym) × Budgeterat pris. 2. = (11 500 − 10 000) × 120 = 1 500 × 120 = 180 000 kr. 3. Positiv (gynnsam) eftersom volymen översteg budget.",
     "forklaring": "Volymavvikelsen isolerar effekten av volymförändring genom att hålla priset konstant på budgeterad nivå. Prisavvikelsen behandlas separat. På försäljningssidan är högre volym än budgeterat positivt.",
-    "kapitel_referens": "kapitel 17",
     "kapitelkluster": "budget",
     "difficulty": "medel",
     "question_type": "flerval"
@@ -297,7 +282,6 @@
     "ratt_svar": -36000,
     "berakning_steg": "1. Prisavvikelse = (Standardpris − Faktiskt pris) × Faktisk förbrukning. 2. = (45 − 48) × 12 000 = −3 × 12 000 = −36 000 kr. 3. Negativ avvikelse är ogynnsam (faktiskt pris översteg standardpris).",
     "forklaring": "Prisavvikelsen mäter hur priset per inputenhet avviker från standard, oberoende av förbrukad mängd. Negativ avvikelse betyder att verkligt pris är högre än standard, vilket fördyrar inköpen.",
-    "kapitel_referens": "kapitel 17",
     "kapitelkluster": "standardkost",
     "difficulty": "latt",
     "question_type": "numerisk"
@@ -315,7 +299,6 @@
     "ratt_svar": -15000,
     "berakning_steg": "1. Standardförbrukning totalt = 2,5 × 4 000 = 10 000 kg. 2. Effektivitetsavvikelse = (Standardförbrukning − Faktisk förbrukning) × Standardpris. 3. = (10 000 − 10 500) × 30 = −500 × 30 = −15 000 kr. 4. Negativ (ogynnsam) eftersom faktisk förbrukning översteg standard.",
     "forklaring": "Effektivitetsavvikelsen (kvantitetsavvikelsen) mäter hur den faktiska förbrukningen per enhet avviker från standard, värderad till standardpris. Den isolerar produktionseffektiviteten från prisförändringar.",
-    "kapitel_referens": "kapitel 17",
     "kapitelkluster": "standardkost",
     "difficulty": "medel",
     "question_type": "numerisk"
@@ -333,7 +316,6 @@
     "ratt_svar": 0,
     "berakning_steg": "1. Sysselsättningsavvikelse = (Faktisk sysselsättning − Budgeterad sysselsättning) × Fast TO-pålägg. 2. = (7 200 − 8 000) × 60 = −800 × 60 = −48 000 kr. 3. Negativ (ogynnsam) eftersom kapaciteten underutnyttjades med 800 timmar.",
     "forklaring": "Sysselsättningsavvikelsen mäter hur kapacitetsutnyttjandet avviker från budget. När faktisk sysselsättning är lägre än budgeterad uppstår underabsorption av fasta omkostnader, vilket ger en ogynnsam avvikelse.",
-    "kapitel_referens": "kapitel 17",
     "kapitelkluster": "standardkost",
     "difficulty": "medel",
     "question_type": "flerval"
@@ -352,7 +334,6 @@
     "ratt_svar": 1,
     "berakning_steg": "1. Standardkostnad: 2 000 × 3 × 55 = 330 000 kr. 2. Verklig kostnad: 6 300 × 52 = 327 600 kr. 3. Total avvikelse = Standardkostnad − Verklig kostnad = 330 000 − 327 600 = +2 400 kr (gynnsam).",
     "forklaring": "Den totala materialavvikelsen är skillnaden mellan vad materialet borde ha kostat (standardpris × standardförbrukning) och vad det faktiskt kostade. Positiv avvikelse är gynnsam (verklig kostnad understeg standard).",
-    "kapitel_referens": "kapitel 17",
     "kapitelkluster": "standardkost",
     "difficulty": "svar",
     "question_type": "flerval"
@@ -369,7 +350,6 @@
     "ratt_svar": -48000,
     "berakning_steg": "1. Löneavvikelse (prisavvikelse) = (Standardlön − Faktisk lön) × Faktiska timmar. 2. = (280 − 295) × 3 200 = −15 × 3 200 = −48 000 kr. 3. Negativ (ogynnsam) eftersom den faktiska timlönen översteg standard.",
     "forklaring": "Löneavvikelsen mäter prisavvikelsen för direkt lön, det vill säga hur den faktiska timlönen avviker från standardlönen, värderad till faktiskt antal arbetade timmar. Den isolerar lönenivån från arbetstidens effektivitet.",
-    "kapitel_referens": "kapitel 17",
     "kapitelkluster": "standardkost",
     "difficulty": "medel",
     "question_type": "numerisk"
@@ -382,7 +362,6 @@
     "ratt_svar": 2,
     "berakning_steg": "",
     "forklaring": "AO och FO räknas som procent av tillverkningskostnaden (direkt material, direkt lön, MO och TO). MO läggs på direkt material och TO på direkt lön.",
-    "kapitel_referens": "kapitel 6",
     "kapitelkluster": "kalkyl",
     "difficulty": "latt",
     "question_type": "flerval"
@@ -395,7 +374,6 @@
     "ratt_svar": 0,
     "berakning_steg": "",
     "forklaring": "Nollpunktsvolymen är fasta kostnader delat med täckningsbidrag per styck. Högre fasta kostnader kräver fler sålda enheter för att täckas.",
-    "kapitel_referens": "kapitel 8",
     "kapitelkluster": "kalkyl",
     "difficulty": "latt",
     "question_type": "flerval"
@@ -408,7 +386,6 @@
     "ratt_svar": 1,
     "berakning_steg": "",
     "forklaring": "Kostnadsdrivaren mäter hur mycket av en aktivitet varje produkt förbrukar. Aktivitetens kostnad fördelas efter förbrukningen av drivaren.",
-    "kapitel_referens": "kapitel 7",
     "kapitelkluster": "kalkyl",
     "difficulty": "latt",
     "question_type": "flerval"
@@ -421,7 +398,6 @@
     "ratt_svar": 0,
     "berakning_steg": "",
     "forklaring": "Positivt NPV betyder att investeringen ger mer än avkastningskravet. Det är det grundläggande lönsamhetskriteriet.",
-    "kapitel_referens": "kapitel 10",
     "kapitelkluster": "investering",
     "difficulty": "latt",
     "question_type": "flerval"
@@ -434,7 +410,6 @@
     "ratt_svar": 1,
     "berakning_steg": "",
     "forklaring": "Återbetalningsmetoden struntar i kassaflöden efter återbetalningstiden och mäter därför inte lönsamhet, men den säger något om risk och kapitalbindning.",
-    "kapitel_referens": "kapitel 10",
     "kapitelkluster": "investering",
     "difficulty": "latt",
     "question_type": "flerval"
@@ -447,7 +422,6 @@
     "ratt_svar": 1,
     "berakning_steg": "",
     "forklaring": "Med olika livslängd får det längre alternativet fler år att samla nuvärde. Annuiteten fördelar NPV jämnt per år och gör alternativen jämförbara (om de kan upprepas).",
-    "kapitel_referens": "kapitel 10",
     "kapitelkluster": "investering",
     "difficulty": "medel",
     "question_type": "flerval"
@@ -460,7 +434,6 @@
     "ratt_svar": 1,
     "berakning_steg": "",
     "forklaring": "Vinst är inte detsamma som pengar. När försäljningen växer binds mer kapital i kundfordringar och lager innan kunderna betalar, vilket kan tömma kassan trots vinst.",
-    "kapitel_referens": "kapitel 14",
     "kapitelkluster": "budget",
     "difficulty": "svar",
     "question_type": "flerval"
@@ -473,7 +446,6 @@
     "ratt_svar": 1,
     "berakning_steg": "",
     "forklaring": "Avskrivningen fördelar en tidigare utbetalning (investeringen) över åren. Den minskar resultatet men påverkar inte kassan under perioden, så den läggs tillbaka.",
-    "kapitel_referens": "kapitel 15",
     "kapitelkluster": "budget",
     "difficulty": "svar",
     "question_type": "flerval"
@@ -486,7 +458,6 @@
     "ratt_svar": 0,
     "berakning_steg": "",
     "forklaring": "Utgående balans bygger på ingående balans plus periodens förändringar. Går inte den ingående balansen ihop kan inte heller den utgående göra det.",
-    "kapitel_referens": "kapitel 15",
     "kapitelkluster": "budget",
     "difficulty": "svar",
     "question_type": "flerval"
@@ -499,7 +470,6 @@
     "ratt_svar": 1,
     "berakning_steg": "",
     "forklaring": "Högre pris än standard ger högre kostnad, alltså en ofördelaktig prisavvikelse. Den följs i första hand upp av inköpsfunktionen.",
-    "kapitel_referens": "kapitel 17",
     "kapitelkluster": "standardkost",
     "difficulty": "latt",
     "question_type": "flerval"
@@ -512,7 +482,6 @@
     "ratt_svar": 2,
     "berakning_steg": "",
     "forklaring": "Effektivitetsavvikelsen beror på att mer eller mindre material än standard gick åt per tillverkad enhet, vilket produktionen styr över.",
-    "kapitel_referens": "kapitel 17",
     "kapitelkluster": "standardkost",
     "difficulty": "latt",
     "question_type": "flerval"
@@ -525,7 +494,6 @@
     "ratt_svar": 1,
     "berakning_steg": "",
     "forklaring": "Satsen per styck bygger på normalvolymen. Tillverkas färre enheter fördelas mindre än budgeten ut på produkterna (undertäckning), vilket är en ofördelaktig volymavvikelse.",
-    "kapitel_referens": "kapitel 17",
     "kapitelkluster": "standardkost",
     "difficulty": "medel",
     "question_type": "flerval"
@@ -538,7 +506,6 @@
     "ratt_svar": 0,
     "berakning_steg": "",
     "forklaring": "Den traditionella metoden fördelar omkostnader i proportion till direkt kostnad. En produkt som drar mer aktiviteter än sin storlek antyder får därför för lite omkostnader, och andra produkter bär dess kostnader.",
-    "kapitel_referens": "kapitel 7",
     "kapitelkluster": "kalkyl",
     "difficulty": "medel",
     "question_type": "flerval"

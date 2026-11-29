@@ -1122,11 +1122,10 @@ def page_header(
     eyebrow: str,
     title: str,
     subtitle: str = "",
-    chapter: str | None = None,
 ) -> DeltaGenerator:
     """Render the module page header and return its right-hand action slot.
 
-    The title block (eyebrow, optional chapter, ``h1``, subtitle) stretches
+    The title block (eyebrow, ``h1``, subtitle) stretches
     on the left; the returned container is a content-width slot on the right
     for page-level actions. Pages fill it with the share popover at the end of
     the script, after every ``save_state`` call has written the query
@@ -1139,11 +1138,6 @@ def page_header(
     All text is escaped. Pass already translated strings.
     """
     eyebrow_text = html.escape(eyebrow)
-    if chapter:
-        eyebrow_text += (
-            ' <span aria-hidden="true">·</span> '
-            f"{html.escape(chapter)}"
-        )
     # A horizontal row whose action slot takes only its content width, so the
     # share button keeps its label on one line at every viewport (a fixed
     # 5:1 column split squeezed it onto three lines at 1024 px).
@@ -1663,7 +1657,7 @@ def render_sidebar(active_page: str) -> None:
             '<div class="eks-sidebar-brand">'
             '<div class="eks-brand-bar"></div>'
             '<span class="eks-brand-title">Ekonomistyrning</span>'
-            f'<span class="eks-brand-sub">{t("Andersson kap. 4–17")}</span>'
+            f'<span class="eks-brand-sub">{t("Interaktiv övningsmiljö")}</span>'
             "</div>"
         )
 

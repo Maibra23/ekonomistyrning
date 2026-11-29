@@ -77,19 +77,19 @@ deploy till en miljö med GDPR-krav kräver ytterligare omvärdering.
 **Success metric:** En användare kan logga in, fylla i en kalkyl, logga
 ut, logga in igen en vecka senare och se sina senaste inmatningar.
 
-### 2.2 Kapitel 11 och 12 täckning
+### 2.2 Effektivitet och kvalitetsstyrning
 
-**Adresserar:** [5 av 23 kapitel täcks](LIMITATIONS.md#5-av-23-kapitel-täcks-).
+**Adresserar:** [Ämnesområden som inte täcks](LIMITATIONS.md#ämnesområden-som-inte-täcks-).
 
-**Implementationsskiss:** Kapitel 11 (effektivitet och produktivitet)
-blir en ny page med ratiotabellor och Plotly multi-line charts för
-trendanalys. Kapitel 12 (kvalitetsstyrning) blir en page med
-kostnadsfördelning mellan förebyggande, kontroll och felkostnader.
+**Implementationsskiss:** Effektivitet och produktivitet blir en ny page
+med ratiotabeller och Plotly multi-line charts för trendanalys.
+Kvalitetsstyrning blir en page med kostnadsfördelning mellan
+förebyggande, kontroll och felkostnader.
 
-**Estimat:** En vecka per kapitel, alltså två veckor.
+**Estimat:** En vecka per område, alltså två veckor.
 
-**Blockers:** Andersson kapitel 11 har relativt få räkneexempel och
-kräver bredare textmaterial för tutorn. Det betyder mer prompt-arbete.
+**Blockers:** Effektivitetsområdet har relativt få räkneexempel och
+kräver mer prompt-arbete för tutorn.
 
 **Success metric:** Två nya moduler med samma kvalitet (autospar,
 grounding, fallback, scenario generation) som v1-modulerna.
@@ -107,9 +107,8 @@ utils/quiz_generator.py via samma t()-funktion som gränssnittet.
 
 **Estimat:** En vecka, plus manuell granskning av en engelsktalande ekonom.
 
-**Blockers:** Andersson är på svenska. Kapitelreferenser måste fortsätta
-peka mot den svenska upplagan eller kompletteras med engelska standardverk
-(Drury, Horngren).
+**Blockers:** Svensk och engelsk terminologi skiljer sig; ordlistan behöver
+en engelsk motsvarighet.
 
 **Success metric:** Med engelska valt är all text på sidan engelsk.
 
@@ -152,20 +151,20 @@ en handelshögskola skulle vara värdefull.
 
 ## v3 medellång sikt (3 till 6 månader)
 
-### 3.1 Kapitel 16, 18 till 22 täckning
+### 3.1 Fler ämnesområden
 
-**Adresserar:** [5 av 23 kapitel täcks](LIMITATIONS.md#5-av-23-kapitel-täcks-).
+**Adresserar:** [Ämnesområden som inte täcks](LIMITATIONS.md#ämnesområden-som-inte-täcks-).
 
-**Implementationsskiss:** Kapitel 16 (tjänsteföretagskalkylering) lägger
-till en variant av påläggsmetoden anpassad för konsultverksamhet.
-Kapitel 18 (internprissättning) blir en page med kostnadsbaserad,
-marknadsbaserad och förhandlad prissättning. Kapitel 19 till 22 blir
-mer kvalitativa pages med konceptuella diagram snarare än räknemodul.
+**Implementationsskiss:** Kalkylering i tjänsteföretag lägger till en
+variant av påläggsmetoden anpassad för konsultverksamhet.
+Internprissättning blir en page med kostnadsbaserad, marknadsbaserad
+och förhandlad prissättning. Strategisk styrning blir mer kvalitativa
+pages med konceptuella diagram snarare än räknemodul.
 
 **Estimat:** Sex till åtta veckor.
 
-**Success metric:** Total kapiteltäckning passerar 75 procent av
-boken.
+**Success metric:** Tre nya ämnesområden med samma kvalitet som
+v1-modulerna.
 
 ### 3.2 Finetuned Qwen3 på svensk ekonomistyrning korpus
 
@@ -200,16 +199,15 @@ sessionerna efter sex månader.
 
 ### 3.4 Riktiga övningsuppgifter via partnerskap
 
-**Adresserar:** [Inga faktiska övningsuppgifter från boken](LIMITATIONS.md#inga-faktiska-övningsuppgifter-från-boken-).
+**Adresserar:** [Fiktiva övningsuppgifter](LIMITATIONS.md#fiktiva-övningsuppgifter-).
 
-**Implementationsskiss:** Kontakta Studentlitteratur (Andersson förlag)
-och universitet som använder boken. Erbjuda integration mot deras
-övningssamlingar mot ersättning eller mot exponering.
+**Implementationsskiss:** Kontakta lärosäten och erbjuda integration mot
+deras övningssamlingar under licens.
 
 **Estimat:** Affärsutvecklingsarbete snarare än kodjobb. Tre till sex
 månader.
 
-**Blockers:** Förlagets villighet att samarbeta.
+**Blockers:** Lärosätenas villighet att samarbeta.
 
 **Success metric:** Minst en partnerintegration igång.
 
