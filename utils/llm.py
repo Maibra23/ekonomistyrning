@@ -25,14 +25,9 @@ except ImportError:
 
 NBSP = "\u00a0"
 
-DEFAULT_MODEL = "Qwen/Qwen3-8B"
-ALTERNATIVE_MODEL = "Qwen/Qwen3-14B"
-# The app runs on exactly these two models: 8B is the default, 14B the
-# alternative. Anything else is rejected and falls back to the default.
-SUPPORTED_MODELS = (DEFAULT_MODEL, ALTERNATIVE_MODEL)
-# Session-state key set by the sidebar model selector to override the model
-# at runtime without touching secrets or env.
-MODEL_SESSION_KEY = "llm_model"
+DEFAULT_MODEL = "Qwen/Qwen3-14B"
+# The app always runs on this one model. There is no sidebar selector and
+# no LLM_MODEL setting, so no secret or session state can change it.
 DEFAULT_PROVIDER = "auto"
 DEFAULT_TIMEOUT = 60
 DEFAULT_MAX_TOKENS = 4096
@@ -150,43 +145,9 @@ def _read_setting(key: str, default: str | None = None) -> str | None:
     return os.environ.get(key, default)
 
 
-def normalize_model(model: str | None) -> str | None:
-    """Map any name to one of the two supported models, or None.
-
-    Accepts either the full id ("Qwen/Qwen3-14B") or the short display
-    name ("Qwen3-14B", case insensitive). Returns None for anything that
-    is not one of the supported models.
-    """
-    if not model:
-        return None
-    candidate = model.strip()
-    if candidate in SUPPORTED_MODELS:
-        return candidate
-    short = candidate.split("/")[-1].lower()
-    for supported in SUPPORTED_MODELS:
-        if supported.split("/")[-1].lower() == short:
-            return supported
-    return None
-
-
 def get_active_model() -> str:
-    """Resolve the model the app should use right now.
-
-    Precedence: runtime sidebar override (session state) > LLM_MODEL
-    setting > default. Any unsupported value is ignored so the app always
-    runs on either Qwen3-8B or Qwen3-14B.
-    """
-    try:
-        import streamlit as st
-
-        override = normalize_model(st.session_state.get(MODEL_SESSION_KEY))
-        if override:
-            return override
-    except (ImportError, Exception):
-        pass
-
-    configured = normalize_model(_read_setting("LLM_MODEL"))
-    return configured or DEFAULT_MODEL
+    """Return the model the app uses: always Qwen3-14B."""
+    return DEFAULT_MODEL
 
 
 def get_llm_config() -> LLMConfig:

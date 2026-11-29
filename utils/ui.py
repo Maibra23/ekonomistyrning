@@ -1603,38 +1603,6 @@ def _render_current_scenario_banner() -> None:
         st.rerun()
 
 
-def _render_model_selector() -> None:
-    """Sidebar selectbox for the runtime LLM model override.
-
-    The backend (MODEL_SESSION_KEY in utils/llm.py) and the sidebar CSS for
-    the selectbox existed without any UI. Hidden when no token is
-    configured, since the choice would have no effect offline.
-    """
-    try:
-        from utils.llm import (
-            MODEL_SESSION_KEY,
-            SUPPORTED_MODELS,
-            get_active_model,
-            is_llm_available,
-        )
-    except ImportError:  # pragma: no cover - defensive
-        return
-    if not is_llm_available():
-        return
-    if MODEL_SESSION_KEY not in st.session_state:
-        st.session_state[MODEL_SESSION_KEY] = get_active_model()
-    st.selectbox(
-        t("Modell för förklaringar"),
-        options=list(SUPPORTED_MODELS),
-        format_func=lambda m: m.split("/")[-1],
-        key=MODEL_SESSION_KEY,
-        help=t(
-            "Qwen3-8B är standard och snabbast. Qwen3-14B ger ofta något "
-            "utförligare förklaringar men svarar långsammare."
-        ),
-    )
-
-
 def _render_llm_budget_meter() -> None:
     """Show the remaining explanation budget for this session.
 
@@ -1682,7 +1650,7 @@ def render_sidebar(active_page: str) -> None:
     """Render the full sidebar with brand, navigation, LLM status, and session info.
 
     Order: brand, grouped navigation, divider, language switch, then the
-    current company card, model selector and explanation budget meter.
+    current company card and explanation budget meter.
 
     Args:
         active_page: One of 'hem', 'kalkyl', 'investering', 'budget',
@@ -1716,7 +1684,6 @@ def render_sidebar(active_page: str) -> None:
         _render_language_switch()
 
         _render_current_scenario_banner()
-        _render_model_selector()
         _render_llm_budget_meter()
 
 

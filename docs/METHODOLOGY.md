@@ -425,7 +425,7 @@ This section documents how the language model is used, the engineering choices b
 
 ### 6.1 Why Qwen3
 
-The default model is Qwen3-8B; Qwen3-14B can be chosen in the sidebar. Qwen3 family models have shown strong multilingual capability including Nordic languages, and the open licensing fits a portfolio project. The 8B model answers fast enough for an interactive page and is cheap on Hugging Face Inference Providers. The 14B model often writes somewhat fuller Swedish but responds more slowly. Because the app does all the arithmetic and the model only narrates verified numbers, the smaller model's weaker multi-step reasoning matters less than it would in a free-form tutor.
+The model is Qwen3-14B, fixed; there is no model selector. Qwen3 family models have shown strong multilingual capability including Nordic languages, and the open licensing fits a portfolio project. The 14B model is served by Hugging Face Inference Providers at low cost and answers fast enough for an interactive page; Qwen3-8B is no longer served by any provider. Because the app does all the arithmetic and the model only narrates verified numbers, a mid-sized model's weaker multi-step reasoning matters less than it would in a free-form tutor.
 
 ### 6.2 Provider choice
 
@@ -719,7 +719,7 @@ Each module page starts with `page_header(...)`: eyebrow with chapter, one `h1`,
 * Plotly Python dokumentation. https://plotly.com/python
 * numpy_financial dokumentation. https://numpy.org/numpy-financial/
 * Hugging Face Inference Providers. https://huggingface.co/docs/inference-providers
-* Qwen3 model card. https://huggingface.co/Qwen/Qwen3-8B
+* Qwen3 model card. https://huggingface.co/Qwen/Qwen3-14B
 
 ---
 

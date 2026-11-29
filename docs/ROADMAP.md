@@ -16,7 +16,7 @@ Levererat:
 
 - Fem moduler: Kalkyl (tre metoder), Investering (fyra tabbar), Budget
   (tre steg), Standardkostnadsanalys, Kunskapstest
-- LLM-tutor via Qwen3-8B (Qwen3-14B valbar, Hugging Face Inference
+- LLM-tutor via Qwen3-14B (Hugging Face Inference
   Providers) med deterministisk fallback
 - Två-lager humanizer (system prompt + post processing)
 - Numerisk grounding-verifiering med UI-varning

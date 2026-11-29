@@ -12,7 +12,7 @@ elements appear in English.
   Budget, Standardkostnadsanalys) and ÖVNING (Kunskapstest); the current page
   is highlighted. Below the links: the current company (when one has been
   generated), the **Svenska / English** switch and, with the explanation
-  service configured, the model selector (Qwen3-8B or Qwen3-14B) and the
+  service configured, the
   remaining explanation calls this session. On desktop the sidebar stays
   open; on a phone it starts collapsed and opens from the header control.
 - **Page header.** Eyebrow with the book chapters, the page title (the only

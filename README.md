@@ -4,7 +4,7 @@
 
 **En interaktiv övningsmiljö för svenska studenter som läser *Ekonomistyrning: beslut och handling* av Göran Andersson.**
 
-An interactive practice environment for Swedish management accounting students. Built with Streamlit, Plotly, and Qwen3-8B via Hugging Face Inference Providers. The interface is available in Swedish and English.
+An interactive practice environment for Swedish management accounting students. Built with Streamlit, Plotly, and Qwen3-14B via Hugging Face Inference Providers. The interface is available in Swedish and English.
 
 ---
 
@@ -22,7 +22,7 @@ An interactive practice environment for Swedish management accounting students. 
 | **Standardkostnadsanalys** | Volym-, pris- och effektivitetsavvikelser för flera rörliga kostnadsslag, budget- och volymavvikelse (sysselsättningsavvikelse) för fasta omkostnader, alla formler med dina siffror | 17 |
 | **Kunskapstest** | Obegränsat med frågor vars svar räknas fram av appens egna kalkylatorer, lösning steg för steg, progression per ämnesområde | 4 till 17 |
 
-**Förklaringar (Qwen3-8B):** Varje modul har en tutor som förklarar resultat grundat i dina egna siffror. Utan förklaringstjänsten visas i stället uträkningen steg för steg med dina siffror och en regelbaserad tolkning (till exempel vilken kostnadspost som dominerar eller hur stark säkerhetsmarginalen är), så appen är fullt användbar offline.
+**Förklaringar (Qwen3-14B):** Varje modul har en tutor som förklarar resultat grundat i dina egna siffror. Utan förklaringstjänsten visas i stället uträkningen steg för steg med dina siffror och en regelbaserad tolkning (till exempel vilken kostnadspost som dominerar eller hur stark säkerhetsmarginalen är), så appen är fullt användbar offline.
 
 Övriga funktioner:
 - Excel-export i alla moduler, med företagsnamn och diagram
@@ -36,7 +36,7 @@ An interactive practice environment for Swedish management accounting students. 
 - **Python** 3.11+
 - **Streamlit** 1.67+ (UI-ramverk; temat i `.streamlit/config.toml` med självhostade typsnitt kräver minst denna version, golvet sätts i `requirements.txt`)
 - **Plotly** 6+ (interaktiva diagram)
-- **Qwen3-8B** via Hugging Face Inference Providers (förklaringar; Qwen3-14B kan väljas i sidomenyn)
+- **Qwen3-14B** via Hugging Face Inference Providers (förklaringar)
 - **huggingface-hub** 0.24+ (API-klient)
 - numpy, pandas, scipy, numpy-financial (beräkningar)
 - xlsxwriter, openpyxl (Excel-export)
@@ -89,7 +89,6 @@ För att använda förklaringstjänsten behöver du en Hugging Face-token:
 4. Fyll i din token i `secrets.toml`:
    ```toml
    HF_TOKEN = "hf_din_riktiga_token_här"
-   LLM_MODEL = "Qwen/Qwen3-8B"
    LLM_PROVIDER = "auto"
    LLM_HUMANIZER_FALLBACK = false
    ```

@@ -5,7 +5,7 @@
 **Owner:** Project author
 **Last updated:** 2026-05-05
 **Build window:** 9 days
-**Major change in v2:** Qwen3 integration (Qwen3-8B by default, Qwen3-14B selectable) via Hugging Face Inference Providers across all modules including dynamic quiz, with hybrid banking and academic register and two layer humanizer.
+**Major change in v2:** Qwen3 integration (Qwen3-14B) via Hugging Face Inference Providers across all modules including dynamic quiz, with hybrid banking and academic register and two layer humanizer.
 **Major change in v2.1:** Added section 10 (UI architecture and design system) documenting utils/ui.py, color token semantics, component interaction model, sidebar, LLM UI elements, chart theme, and accessibility. Renumbered old sections 10–14 to 11–15.
 
 ---
@@ -120,7 +120,7 @@ Andersson's textbook is concept rich but practice poor. Students typically read 
 ### 7.1 Provider and model
 
 * **Provider:** Hugging Face Inference Providers
-* **Model:** Qwen/Qwen3-8B by default, Qwen/Qwen3-14B selectable in the sidebar (or a compatible Qwen3 variant exposed by HF Inference Providers)
+* **Model:** Qwen/Qwen3-14B, fixed (no model selector)
 * **Auth:** HF token via Streamlit secrets, fallback to environment variable
 * **Client:** `huggingface_hub.InferenceClient` for synchronous calls; streaming where supported
 
@@ -340,5 +340,5 @@ A small evaluation harness in `tests/eval_llm.py` runs once per release:
 * Streamlit documentation: https://docs.streamlit.io
 * Plotly Python documentation: https://plotly.com/python
 * Hugging Face Inference Providers: https://huggingface.co/docs/inference-providers
-* Qwen3 model card: https://huggingface.co/Qwen/Qwen3-8B
+* Qwen3 model card: https://huggingface.co/Qwen/Qwen3-14B
 * Humanizer skill (developer reference for prompt engineering): https://github.com/blader/humanizer

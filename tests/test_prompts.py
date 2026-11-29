@@ -497,6 +497,6 @@ def test_method_rules_reach_kalkyl_prompts():
 def test_qwen3_requests_disable_thinking():
     from utils.llm import _with_no_think
 
-    assert _with_no_think("Fråga", "Qwen/Qwen3-8B").endswith("/no_think")
-    assert _with_no_think("Fråga\n/no_think", "Qwen/Qwen3-8B").count("/no_think") == 1
+    assert _with_no_think("Fråga", "Qwen/Qwen3-14B").endswith("/no_think")
+    assert _with_no_think("Fråga\n/no_think", "Qwen/Qwen3-14B").count("/no_think") == 1
     assert _with_no_think("Fråga", "other/model") == "Fråga"

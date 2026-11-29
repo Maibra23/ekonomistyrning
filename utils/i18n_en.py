@@ -79,9 +79,6 @@ EN: dict[str, str] = {
     "Uppdaterad {0}": "Updated {0}",
     "AKTUELLT FÖRETAG": "CURRENT COMPANY",
     "Rensa aktuellt företag": "Clear current company",
-    "Modell för förklaringar": "Model for explanations",
-    "Qwen3-8B är standard och snabbast. Qwen3-14B ger ofta något utförligare förklaringar men svarar långsammare.":
-        "Qwen3-8B is the default and the fastest. Qwen3-14B often gives somewhat fuller explanations but responds more slowly.",
     "FÖRKLARINGAR": "EXPLANATIONS",
     "Kvar denna session: {0}/{1}": "Left this session: {0}/{1}",
     "Andersson kap. 4–17": "Andersson ch. 4–17",

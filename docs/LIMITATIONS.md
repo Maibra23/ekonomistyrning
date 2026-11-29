@@ -53,7 +53,7 @@ längre latens.
 
 ### Qwen3 svenska kvalitet 🟡 (mildrad)
 
-Modellen (Qwen3-8B som standard, Qwen3-14B valbar) är primärt tränad på
+Modellen (Qwen3-14B) är primärt tränad på
 engelska och kinesiska. Svenska ekonomistyrningstermer kan blandas ihop,
 böjningar bli felaktiga och engelska låneord smyga sig in.
 
