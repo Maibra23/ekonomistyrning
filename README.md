@@ -2,249 +2,95 @@
 
 ![CI](https://github.com/Maibra23/ekonomistyrning/actions/workflows/ci.yml/badge.svg)
 
-**En interaktiv övningsmiljö för svenska studenter som läser *Ekonomistyrning: beslut och handling* av Göran Andersson.**
+**En interaktiv övningsmiljö i ekonomistyrning: mata in dina egna siffror och se varje beräkning, diagram och slutsats växa fram direkt.**
 
-An interactive practice environment for Swedish management accounting students. Built with Streamlit, Plotly, and Qwen3-14B via Hugging Face Inference Providers. The interface is available in Swedish and English.
+**[Öppna appen →](https://ekonomistyrning-bqnmaqfp9z6oeh7pv6zuil.streamlit.app)**
+
+*An interactive practice environment for management accounting: product costing, investment appraisal, budgeting and variance analysis, with every calculation shown step by step. Interface in Swedish and English.*
+
+![Startsidan med de fem modulerna](docs/images/startsida.png)
+*Startsidan: fem moduler som följer ekonomistyrningens kretslopp, från kalkyl till uppföljning.*
 
 ---
 
-## Live demo
+## Vad är det här?
 
-> Kommer att publiceras på Streamlit Community Cloud.
+Ekonomistyrning lärs ofta från statiska räkneexempel: en uppgift, ett facit, och sedan nästa. Den här appen gör metoderna levande. Du ändrar en siffra och ser direkt hur självkostnaden, nuvärdet eller budgeten förändras, med hela uträkningen redovisad med dina egna tal.
 
-## Funktioner
+Appen riktar sig till studenter i företagsekonomi och till alla som vill förstå hur kalkylering, investeringsbedömning, budgetering och avvikelseanalys hänger ihop i praktiken.
 
-| Modul | Beskrivning | Kapitel |
-|-------|-------------|---------|
-| **Kalkylering** | Självkostnadskalkyl via pålägg med prissättning (vinstpålägg), bidragskalkyl med nollpunkt och känslighetstabell (±10 %), ABC-kalkyl jämförd med traditionell fördelning och varning för ofördelad aktivitetskostnad | 4, 6, 7, 8 |
-| **Investeringsbedömning** | NPV, IRR, payback och annuitet med restvärde och rörelsekapital, NPV-profil, känslighetsanalys med tornadodiagram, inflation och skatt, Monte Carlo (upp till 50 000 iterationer, korrelerade kassaflöden) samt jämförelse av två alternativ (annuitetsmetoden vid olika livslängd, Fishers skärningspunkt) | 10 |
-| **Budget och budgetering** | Resultat-, likviditets- och balansbudget som alltid går ihop, kontroll av ingående balans, nyckeltal (soliditet, rörelsemarginal, balans- och kassalikviditet, avkastning) och likviditetsbudget per månad med säsongsprofil | 13, 14, 15 |
-| **Standardkostnadsanalys** | Volym-, pris- och effektivitetsavvikelser för flera rörliga kostnadsslag, budget- och volymavvikelse (sysselsättningsavvikelse) för fasta omkostnader, alla formler med dina siffror | 17 |
-| **Kunskapstest** | Obegränsat med frågor vars svar räknas fram av appens egna kalkylatorer, lösning steg för steg, progression per ämnesområde | 4 till 17 |
+## Så fungerar det
 
-**Förklaringar (Qwen3-14B):** Varje modul har en tutor som förklarar resultat grundat i dina egna siffror. Utan förklaringstjänsten visas i stället uträkningen steg för steg med dina siffror och en regelbaserad tolkning (till exempel vilken kostnadspost som dominerar eller hur stark säkerhetsmarginalen är), så appen är fullt användbar offline.
+1. **Välj en modul** i menyn, eller börja från ett genererat exempelföretag på nivån Lätt, Medel eller Svår.
+2. **Ange dina siffror.** Varje ändring räknas om direkt.
+3. **Läs resultatet.** Nyckeltal, diagram, hela formeln med dina siffror och en tolkning i klartext av vad resultatet betyder.
+4. **Ta det vidare.** Exportera till Excel med diagram, eller dela en länk som öppnar exakt samma kalkyl.
+5. **Testa dig själv** i kunskapstestet, där svaren räknas fram av appens egna kalkylatorer och lösningen visas steg för steg.
 
-Övriga funktioner:
+## Modulerna
+
+| Modul | Vad du räknar på |
+|-------|------------------|
+| **Kalkylering** | Självkostnadskalkyl med påläggsmetoden och prissättning, bidragskalkyl med nollpunkt och känslighetstabell, ABC-kalkyl jämförd med traditionell fördelning |
+| **Investering** | NPV, IRR, återbetalningstid och annuitet med restvärde och rörelsekapital, NPV-profil, känslighetsanalys med tornadodiagram, inflation och skatt, Monte Carlo-simulering och jämförelse av två alternativ |
+| **Budget** | Resultat-, likviditets- och balansbudget som alltid går ihop, nyckeltal och likviditetsbudget per månad med säsongsprofil |
+| **Standardkostnadsanalys** | Volym-, pris- och effektivitetsavvikelser för flera kostnadsslag samt budget- och volymavvikelse för fasta omkostnader |
+| **Kunskapstest** | Obegränsat med frågor vars svar räknas fram av kalkylatorerna, med lösning steg för steg och progression per ämnesområde |
+
+## Två exempel
+
+### Exempel 1: Vad kostar en produkt, och vad ska den kosta?
+
+Ett företag tillverkar 5 000 enheter. Du anger:
+
+- direkt material 850 kr och direkt lön 320 kr per styck
+- påläggen: materialomkostnad 25 %, tillverkningsomkostnad 80 %, administrationsomkostnad 12 % och försäljningsomkostnad 8 %
+- ett vinstpålägg på 15 %
+
+Appen visar:
+
+- **självkostnad 1 966,20 kr per styck** och 9 831 000 kr totalt, med varje påläggssteg redovisat
+- **föreslaget pris 2 261,13 kr**, en vinst på 294,93 kr per styck och en vinstmarginal på 13,0 %
+- varför marginalen (räknad på priset) blir lägre än pålägget (räknat på självkostnaden)
+
+![Kalkylering med självkostnad, föreslaget pris och nyckeltal](docs/images/kalkylering.png)
+*Kalkylering: indata till vänster, resultatet till höger. Varje ändring räknas om direkt.*
+
+### Exempel 2: Är investeringen lönsam?
+
+En maskin kostar 1 000 000 kr och ger 250 000 kr per år i fem år. Kalkylräntan är 10 %.
+
+Appen visar:
+
+- **NPV −52 303 kr**, så investeringen är inte lönsam
+- **IRR 7,9 %**, under kalkylräntan
+- återbetalningstid 4,0 år
+- en förklaring i klartext av varför, och vad som skulle krävas för att vända beslutet
+
+Ändra sedan förutsättningarna: höj kassaflödet till 300 000 kr per år och lägg till ett restvärde på 100 000 kr. Då blir **NPV +199 328 kr** och **IRR 17,2 %**, och investeringen blir lönsam. Känslighetsanalysen och tornadodiagrammet visar vilken parameter som avgör mest, och Monte Carlo-simuleringen visar hur sannolikt det är att NPV blir positiv när kassaflödena varierar.
+
+![Investeringsbedömning med NPV, IRR och rekommendation](docs/images/investering.png)
+*Investeringsbedömning: NPV, IRR, återbetalningstid och annuitet, med en tydlig rekommendation och motivering.*
+
+## Funktioner i korthet
+
+- Svenskt och engelskt gränssnitt
+- Ljust och mörkt tema
+- Fungerar på mobil, surfplatta och dator
 - Excel-export i alla moduler, med företagsnamn och diagram
-- Exempelföretag per modul och svårighetsgrad (Lätt, Medel, Svår) som kan följa med mellan modulerna
-- Delbara länkar: alla inmatningar ligger i webbadressen, så en länk öppnar samma kalkyl
-- Svenska och engelska gränssnitt (språkväljare i sidomenyn)
-- Grounding-verifiering av LLM-svar mot beräknade siffror
+- Delbara länkar: alla inmatningar ligger i webbadressen
+- Genererade exempelföretag på tre svårighetsnivåer, som kan följa med mellan modulerna
+- Monte Carlo-simulering med upp till 50 000 iterationer
+- Inga konton och ingen inloggning
 
-## Teknisk stack
+## Byggd med
 
-- **Python** 3.11+
-- **Streamlit** 1.67+ (UI-ramverk; temat i `.streamlit/config.toml` med självhostade typsnitt kräver minst denna version, golvet sätts i `requirements.txt`)
-- **Plotly** 6+ (interaktiva diagram)
-- **Qwen3-14B** via Hugging Face Inference Providers (förklaringar)
-- **huggingface-hub** 0.24+ (API-klient)
-- numpy, pandas, scipy, numpy-financial (beräkningar)
-- xlsxwriter, openpyxl (Excel-export)
-- pytest (testramverk, inklusive Streamlit AppTest för sidorna)
-- ruff + mypy (lint och statisk typkontroll, körs i CI)
+Python, Streamlit, Plotly, pandas, NumPy och SciPy. Beräkningarna täcks av en omfattande automatiserad testsvit som körs vid varje ändring, och alla formler och antaganden finns beskrivna i [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
-## Lokal installation
+## Ansvarsfriskrivning
 
-```bash
-git clone https://github.com/Maibra23/ekonomistyrning.git
-cd ekonomistyrning
-python -m venv .venv
-source .venv/bin/activate    # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-Konfigurera Hugging Face-token (se nästa avsnitt), starta sedan appen:
-
-```bash
-streamlit run streamlit_app.py
-```
-
-Appen öppnas på `http://localhost:8501`.
-
-### Setup för keep alive-workflow (Setup for keep alive workflow)
-
-Streamlit Community Cloud försätter appar i viloläge efter en stunds inaktivitet. För att hålla den deployade appen varm finns en GitHub Actions-workflow (`.github/workflows/keep_alive.yml`) som pingar appen var tionde minut på vardagar mellan 06:00 och 18:00 UTC.
-
-För att aktivera workflowen behöver du lägga in URL:en till din deployade app som en repository secret:
-
-1. Gå till GitHub-repots inställningar (Settings)
-2. Välj Secrets and variables, sedan Actions
-3. Klicka på New repository secret
-4. Ange namnet `APP_URL`
-5. Sätt värdet till den fullständiga Streamlit Cloud-URL:en till den deployade appen (t.ex. `https://din-app.streamlit.app`)
-6. Spara
-
-**Kostnad:** Workflowen förbrukar en mycket liten mängd GitHub Actions-minuter (cirka 78 korta körningar per vardag), vilket ligger väl inom gratisnivån för publika repon.
-
-## Hugging Face Token
-
-För att använda förklaringstjänsten behöver du en Hugging Face-token:
-
-1. Skapa ett konto på [huggingface.co](https://huggingface.co)
-2. Gå till Settings, Access Tokens och skapa en ny token (Read-rättigheter räcker)
-3. Kopiera `.streamlit/secrets.toml.example` till `.streamlit/secrets.toml`:
-   ```bash
-   cp .streamlit/secrets.toml.example .streamlit/secrets.toml
-   ```
-4. Fyll i din token i `secrets.toml`:
-   ```toml
-   HF_TOKEN = "hf_din_riktiga_token_här"
-   LLM_PROVIDER = "auto"
-   LLM_HUMANIZER_FALLBACK = false
-   ```
-
-**Säkerhet:** Committa aldrig `secrets.toml` till versionshantering. Filen är redan listad i `.gitignore`. Vid deploy på Streamlit Community Cloud läggs token in via Secrets-hanteraren i adminpanelen.
-
-**Utan token:** Alla beräkningar, diagram och exporter fungerar. Förklaringarna visas som uträkningar steg för steg med dina egna siffror plus en regelbaserad tolkning, och kunskapstestet använder frågor som skapas av appens kalkylatorer. Det som saknas offline är den fria frågechatten och "Förklara djupare", som då döljs.
-
-## Projektstruktur
-
-```
-ekonomistyrning/
-├── streamlit_app.py              # Startsida (entry point)
-├── pages/                        # Streamlit multipage-moduler
-│   ├── 1_Kalkyl.py
-│   ├── 2_Investering.py
-│   ├── 3_Budget.py
-│   ├── 4_Standardkostnadsanalys.py
-│   └── 5_Kunskapstest.py
-├── utils/
-│   ├── formatting.py             # Svensk talformatering
-│   ├── charts.py                 # Diagramlayout (apply_layout, show_chart)
-│   ├── export.py                 # Excel-export med diagram
-│   ├── kalkyl.py                 # Självkostnad, bidrag, ABC, prissättning
-│   ├── investering.py            # NPV, IRR, payback, NPV-profil, Monte Carlo
-│   ├── budget.py                 # Tre budgetar, nyckeltal, månadsbudget
-│   ├── standardkost.py           # Avvikelser, fasta omkostnader
-│   ├── explain.py                # Uträkningar och tolkningar utan LLM
-│   ├── quiz_generator.py         # Kontrollräknade quizfrågor
-│   ├── scenarios.py              # Genererade exempelföretag
-│   ├── page_blocks.py            # Gemensamma sidblock (scenario, verktygsrad, chatt, delning)
-│   ├── tables.py                 # Finansiella tabeller och rapportuppställningar
-│   ├── i18n.py, i18n_en.py       # Språkväljare och engelska texter
-│   ├── llm.py                    # LLM-klient (HF Inference Providers)
-│   ├── prompts.py                # Promptbibliotek och fallback-mallar
-│   ├── humanizer.py              # Postprocessor för LLM-svar
-│   ├── tutor.py                  # Förklaringsblock och steg-för-steg-guide
-│   ├── state_save.py             # Autospar och delbara länkar
-│   └── ui.py                     # Designtokens, CSS, komponenter och sidomeny
-├── data/
-│   └── quiz_fallback.json        # Inbyggd frågebank
-├── scripts/
-│   └── ui_snapshots.py           # Skärmbilder av alla sidor (utvecklingsverktyg)
-├── static/fonts/                 # Inter och IBM Plex Mono (självhostade)
-├── tests/                        # pytest, inklusive AppTest-körning av alla sidor
-├── docs/
-│   ├── PRD.md                    # Produktkrav
-│   ├── METHODOLOGY.md            # Formler och antaganden
-│   ├── LIMITATIONS.md            # Kända begränsningar
-│   ├── ROADMAP.md                # Framåtblickande plan
-│   ├── PAGE_WALKTHROUGH.md       # Genomgång sida för sida
-│   ├── IMPROVEMENTS.md           # Utvärdering och genomförda förbättringar
-│   └── UX_QA_REPORT.md           # QA-rapport för UX-moderniseringen
-├── .streamlit/
-│   ├── config.toml               # Tema (färger, typsnitt, radie)
-│   └── secrets.toml.example      # Mall för hemligheter
-├── requirements.txt
-└── README.md
-```
-
-## Dokumentation
-
-- [docs/PRD.md](docs/PRD.md) - Vision, målanvändare, scope, success metrics, risk register
-- [docs/METHODOLOGY.md](docs/METHODOLOGY.md) - Alla formler, antaganden och kapitelreferenser
-- [docs/PAGE_WALKTHROUGH.md](docs/PAGE_WALKTHROUGH.md) - Genomgång av varje sida och interaktion
-- [docs/IMPROVEMENTS.md](docs/IMPROVEMENTS.md) - Utvärdering per sida och vad som har genomförts
-
-Läs PRD.md och METHODOLOGY.md innan du börjar utveckla en ny modul.
-
-## Begränsningar (Limitations)
-
-Detta är ett portföljprojekt med seriös pedagogisk ambition, inte en
-färdig kommersiell produkt. Kända begränsningar:
-
-### LLM
-- Hugging Face Inference Providers kan ha 10 till 30 sekunders latens
-  vid kalla anrop. En GitHub Actions workflow pingar appen var tionde
-  minut under arbetstid för att mildra detta.
-- Qwen3 är inte tränad primärt på svensk ekonomistyrningslitteratur.
-  Räkna med enstaka klumpiga formuleringar. En ordlista i systemprompten
-  och en utökad humanizer mildrar detta.
-- LLM kan göra logiska feltolkningar även när siffrorna är korrekta.
-  Verifiera alltid mot beräkningarna ovan. Appen flaggar när tutorn
-  citerar siffror som inte matchar kalkylen.
-- 50 anrop per session. Beräkningar och offline-förklaringar fungerar
-  även när gränsen är nådd.
-
-### Omfång
-- 5 moduler täcker cirka 40 procent av Anderssons bok (kapitel 4, 6, 7,
-  8, 10, 13, 14, 15, 17). Kapitel 11, 12, 16, 18 till 22 är inte
-  implementerade.
-- Monte Carlo antar normalfördelning och oberoende mellan parametrar
-  (utom den valbara korrelationen mellan årens kassaflöden).
-- Med engelska som språk översätts gränssnittet, uträkningarna och
-  offline-förklaringarna. Förklaringar från förklaringstjänsten och
-  quizfrågorna är på svenska.
-
-### Teknik
-- Streamlit Community Cloud free tier har 1 GB RAM och kallstart efter
-  inaktivitet.
-
-### Pedagogik
-- Författaren är ekonom, inte didaktiker. Designval bygger på
-  beprövad erfarenhet snarare än evidensbaserad forskning på lärande.
-- Ingen användartestning med studenter före lansering.
-
-Se [docs/LIMITATIONS.md](docs/LIMITATIONS.md) för fullständig inventering
-och [docs/ROADMAP.md](docs/ROADMAP.md) för planerade v2 förbättringar.
-
-## Tester
-
-```bash
-pytest tests/ -v
-```
-
-`tests/test_pages.py` kör varje sida med Streamlits AppTest (på svenska
-och engelska, utan förklaringstjänst), och `tests/test_i18n.py` kontrollerar
-att varje gränssnittstext har en engelsk översättning.
-
-Med täckningsrapport (coverage):
-
-```bash
-pytest tests/ --cov=utils --cov-report=term-missing
-```
-
-Skärmbilder för visuell kontroll (utvecklingsverktyg; Playwright ingår inte
-i `requirements.txt`). Starta appen utan förklaringstjänst och kör skriptet i
-ett annat skal:
-
-```bash
-pip install playwright        # en gång; Edge används om det finns, annars: python -m playwright install chromium
-HF_TOKEN= streamlit run streamlit_app.py --server.port 8599 --server.headless true
-python scripts/ui_snapshots.py --label mitt-namn
-```
-
-Skriptet sparar bilder av alla sex sidor i 1440 och 390 px under
-`.ui_snapshots/<label>/` och skriver mått per sida (antal KPI-kort, diagram,
-tabeller och eventuella fel). Det avslutas med felkod om någon sida visar ett
-undantag.
-
-Manuellt LLM-röktest (kräver giltig HF-token):
-
-```bash
-python tests/manual_llm_smoke.py
-```
-
-## Bidrag och feedback
-
-Detta är ett pedagogiskt projekt. Feedback och förslag välkommen via GitHub Issues.
+Appen är ett fristående övningsverktyg. Alla exempelföretag är fiktiva och alla siffror är konstruerade för övning. Appen är inte kopplad till någon lärobok eller något förlag.
 
 ## Licens
 
 MIT
-
-## Ansvarsfriskrivning
-
-Appen är inte officiellt kopplad till boken eller dess förlag. Alla exempelföretag är fiktiva och alla siffror är konstruerade för pedagogiskt syfte.
-
-**Integritet:** När förklaringstjänsten används skickas dina prompter till Hugging Face Inference Providers för bearbetning. Mata inte in känsliga personuppgifter. Alla beräkningar sker lokalt på servern; det är endast förklaringarna som går via externt API.
