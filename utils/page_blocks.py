@@ -456,3 +456,26 @@ def cached_excel(
         json.dumps(charts, default=list, ensure_ascii=False),
         get_lang(),
     )
+
+
+# ---------------------------------------------------------------------------
+# Chart switch
+# ---------------------------------------------------------------------------
+
+
+def chart_switch(key: str, options: Sequence[str], *, label: str = "Diagram") -> str:
+    """Let the student pick how a result is drawn; returns the Swedish option.
+
+    A compact segmented control above the chart. The first option is the
+    default, and the choice is kept per ``key`` across reruns. Clicking
+    the selected option again would clear it, so None falls back to the
+    first option.
+    """
+    choice = st.segmented_control(
+        t(label),
+        list(options),
+        default=options[0],
+        key=key,
+        format_func=t,
+    )
+    return choice if choice in options else options[0]

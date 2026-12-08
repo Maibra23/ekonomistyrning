@@ -15,23 +15,36 @@ import streamlit as st
 
 from utils.budget import (
     MONTHS,
+    PERIODISERING_POSTS,
+    PERIODS,
     SEASON_PROFILES,
+    aggregate_periods,
     balance_opening_equity,
     build_balansbudget,
     build_likviditetsbudget,
     build_manadsbudget,
+    build_manadsresultat,
+    build_periodisering,
     build_resultatbudget,
     compute_key_ratios,
     opening_balance_totals,
+    opening_key_ratios,
     validate_budget_balance,
 )
-from utils.charts import COLORS, apply_layout, show_chart
+from utils.charts import COLORS, PALETTE, apply_layout, color_by_sign, show_chart
 from utils.explain import interpret_budget
 from utils.export import table_range
-from utils.formatting import display_minus, format_number, format_percent, format_sek
+from utils.formatting import (
+    display_minus,
+    format_number,
+    format_percent,
+    format_sek,
+    format_signed_sek,
+)
 from utils.i18n import t, t_frame
 from utils.page_blocks import (
     cached_excel,
+    chart_switch,
     finish_scenario,
     render_qa_chat,
     render_scenario_controls,
@@ -54,6 +67,7 @@ from utils.state_save import (
 )
 from utils.tables import (
     balans_rows,
+    bar_table_html,
     fin_dataframe,
     likviditet_rows,
     resultat_rows,
@@ -63,6 +77,7 @@ from utils.tutor import render_tutor_explanation, tutor_panel
 from utils.ui import (
     APP_UPDATED,
     BUDGET_VS_RAKNING_HELP,
+    TOKENS,
     footer_note,
     info_tooltip,
     inject_css,
@@ -118,6 +133,8 @@ _DEFAULT_FINANSIERING = 300_000.0
 _DEFAULT_SEASON = "Jämn"
 _DEFAULT_INV_MANAD = 3
 _DEFAULT_FIN_MANAD = 3
+_DEFAULT_FORUTBETALT = 0.0
+_DEFAULT_LOKAL_FORSKOTT = False
 
 def _load_defaults() -> None:
     """Load deterministic exempelföretag defaults into session state."""
@@ -146,6 +163,8 @@ def _load_defaults() -> None:
     st.session_state["bud_season_weights"] = list(SEASON_PROFILES[_DEFAULT_SEASON])
     st.session_state["bud_inv_manad"] = _DEFAULT_INV_MANAD
     st.session_state["bud_fin_manad"] = _DEFAULT_FIN_MANAD
+    st.session_state["bud_forutbetalt"] = _DEFAULT_FORUTBETALT
+    st.session_state["bud_lokal_forskott"] = _DEFAULT_LOKAL_FORSKOTT
 
 
 # ---------------------------------------------------------------------------
@@ -163,6 +182,7 @@ _BUD_STATE_KEYS: tuple[str, ...] = (
     "bud_investeringar", "bud_finansiering", "bud_ob_anlaggning",
     "bud_ob_lager", "bud_ob_kundfordringar", "bud_ob_likvida",
     "bud_ob_eget_kapital", "bud_ob_langsiktiga", "bud_ob_leverantorsskulder",
+    "bud_forutbetalt",
 )
 
 # Monthly-budget inputs (not plain floats) live next to them.
@@ -170,6 +190,8 @@ st.session_state.setdefault("bud_season_profile", _DEFAULT_SEASON)
 st.session_state.setdefault("bud_season_weights", list(SEASON_PROFILES[_DEFAULT_SEASON]))
 st.session_state.setdefault("bud_inv_manad", _DEFAULT_INV_MANAD)
 st.session_state.setdefault("bud_fin_manad", _DEFAULT_FIN_MANAD)
+st.session_state.setdefault("bud_forutbetalt", _DEFAULT_FORUTBETALT)
+st.session_state.setdefault("bud_lokal_forskott", _DEFAULT_LOKAL_FORSKOTT)
 
 # Autosave: restore saved values once per session, before widgets render.
 _bud_saved = load_state("budget")
@@ -195,6 +217,8 @@ if _bud_saved is not None:
         ]
     for _k in ("bud_inv_manad", "bud_fin_manad"):
         restore_number(_bud_saved, _k, lo=1, hi=12, integer=True)
+    if isinstance(_bud_saved.get("bud_lokal_forskott"), bool):
+        st.session_state["bud_lokal_forskott"] = _bud_saved["bud_lokal_forskott"]
 
 # ---------------------------------------------------------------------------
 # Page header
@@ -236,6 +260,82 @@ if bud_reset_clicked:
     _load_defaults()
     st.session_state.pop("bud_scenario_info", None)
     st.rerun()
+
+
+_PERIOD_NOUN = {"Månad": "månad", "Kvartal": "kvartal", "Helår": "år"}
+
+
+def _with_total(view: pd.DataFrame, full: pd.DataFrame, period: str) -> pd.DataFrame:
+    """Add the year's "Totalt" column to a month or quarter view."""
+    if period == "Helår" or "Totalt" not in full.columns:
+        return view
+    out = view.copy()
+    out["Totalt"] = full["Totalt"]
+    return out
+
+
+def _income_vs_costs_figure(resultat_df: pd.DataFrame) -> go.Figure:
+    """Column alternative to the waterfall: revenue, stacked costs, result."""
+    values = dict(zip(resultat_df["Post"], resultat_df["Belopp"], strict=True))
+    fig = go.Figure()
+    fig.add_trace(go.Bar(
+        x=[t("Intäkter")], y=[values.get("Försäljning", 0.0)],
+        name=t("Försäljning"), marker_color=COLORS["primary"],
+    ))
+    # Seven cost posts, one colour each: the five non-primary categorical
+    # colours plus two greys (the palette has no green or red, which mean
+    # profit and loss here).
+    cost_colors = {
+        "Rörliga kostnader": PALETTE[1],
+        "Personalkostnader": PALETTE[2],
+        "Lokalkostnader": PALETTE[3],
+        "Avskrivningar": PALETTE[4],
+        "Övriga kostnader": PALETTE[5],
+        "Finansiella kostnader": TOKENS["reference"],
+        "Skatt": TOKENS["text_tertiary"],
+    }
+    for post, color in cost_colors.items():
+        amount = -float(values.get(post, 0.0))
+        if abs(amount) < 0.5:
+            continue
+        fig.add_trace(go.Bar(
+            x=[t("Kostnader")], y=[amount], name=t(post), marker_color=color,
+        ))
+    result = float(values.get("Årets resultat", 0.0))
+    fig.add_trace(go.Bar(
+        x=[t("Årets resultat")], y=[result], name=t("Årets resultat"),
+        marker_color=color_by_sign(result),
+        text=[format_sek(result)], textposition="outside",
+    ))
+    fig.update_layout(barmode="stack")
+    fig.update_traces(hovertemplate="%{fullData.name}: %{y:,.0f} kr<extra></extra>")
+    apply_layout(fig, title=t("Intäkter, kostnader och resultat (kr)"), height=440)
+    fig.update_layout(legend_traceorder="normal")
+    return fig
+
+
+def _cash_bridge_figure(likviditet_df: pd.DataFrame, component_posts: list[str]) -> go.Figure:
+    """Waterfall alternative: opening cash, each cash flow, closing cash."""
+    values = dict(zip(likviditet_df["Post"], likviditet_df["Belopp"], strict=True))
+    posts = ["Likvida medel IB", *component_posts, "Likvida medel UB"]
+    measures = ["absolute", *["relative"] * len(component_posts), "total"]
+    amounts = [float(values.get(p, 0.0)) for p in posts]
+    fig = go.Figure(go.Waterfall(
+        orientation="v",
+        measure=measures,
+        x=[t(p) for p in posts],
+        y=amounts,
+        connector=dict(line=dict(color=COLORS["neutral"])),
+        increasing=dict(marker=dict(color=COLORS["success"])),
+        decreasing=dict(marker=dict(color=COLORS["danger"])),
+        totals=dict(marker=dict(color=COLORS["primary"])),
+        text=[format_sek(a) if m != "relative" else "" for a, m in zip(amounts, measures, strict=True)],
+        textposition="outside",
+        hovertemplate="%{x}: %{y:,.0f} kr<extra></extra>",
+    ))
+    apply_layout(fig, title=t("Från ingående till utgående kassa (kr)"), height=400)
+    fig.update_layout(xaxis_tickangle=-25)
+    return fig
 
 
 def _num_or(src: dict, key: str, default: float) -> float:
@@ -485,6 +585,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
             for v, m in zip(waterfall_values, measures, strict=True)
         ]
 
+        resultat_chart = chart_switch("bud_chart_resultat", ("Vattenfall", "Stapel"))
         fig_resultat = go.Figure(go.Waterfall(
             orientation="v",
             measure=measures,
@@ -502,6 +603,8 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
         ))
         apply_layout(fig_resultat, title=t("Resultatbudget (vattenfall)"), height=440)
         fig_resultat.update_layout(xaxis_tickangle=-30)
+        if resultat_chart == "Stapel":
+            fig_resultat = _income_vs_costs_figure(resultat_df)
         show_chart(fig_resultat)
 
 # ===========================================================================
@@ -683,6 +786,7 @@ with st.expander(t("Steg 2: Likviditetsbudget"), expanded=True):
             COLORS["success"] if v >= 0 else COLORS["danger"] for v in component_values
         ]
 
+        likviditet_chart = chart_switch("bud_chart_likviditet", ("Stapel", "Vattenfall"))
         fig_likviditet = go.Figure()
         fig_likviditet.add_trace(go.Bar(
             x=[t(p) for p in component_posts],
@@ -695,6 +799,8 @@ with st.expander(t("Steg 2: Likviditetsbudget"), expanded=True):
         fig_likviditet.add_hline(y=0, line_dash="dot", line_color=COLORS["neutral"], line_width=1)
         apply_layout(fig_likviditet, title=t("Kassaflödeskomponenter"), height=400)
         fig_likviditet.update_layout(xaxis_tickangle=-25)
+        if likviditet_chart == "Vattenfall":
+            fig_likviditet = _cash_bridge_figure(likviditet_df, component_posts)
         show_chart(fig_likviditet)
 
 # ===========================================================================
@@ -938,6 +1044,7 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
         # they have room to read. The previous vertical layout rotated them at
         # -30 deg in a narrow column, so the labels collided with the legend
         # below and the title above. orientation="h" removes the overlap.
+        balans_chart = chart_switch("bud_chart_balans", ("Stapel", "Tabell med staplar"))
         fig_balans = go.Figure()
         fig_balans.add_trace(go.Bar(
             y=[t(p) for p in item_posts],
@@ -960,7 +1067,11 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
         # autorange="reversed" lists Anläggningstillgångar at the top so the
         # posts read top-to-bottom; automargin reserves room for long names.
         fig_balans.update_yaxes(automargin=True, autorange="reversed")
-        show_chart(fig_balans)
+        if balans_chart == "Tabell med staplar":
+            st.html(bar_table_html(list(zip(item_posts, ingaende_vals, utgaende_vals, strict=True))))
+            st.caption(t("Grå stapel: ingående balans. Blå stapel: utgående balans. Alla staplar har samma skala."))
+        else:
+            show_chart(fig_balans)
 
 # ===========================================================================
 # NYCKELTAL
@@ -968,6 +1079,9 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
 
 st.markdown(t("### Nyckeltal"))
 key_ratios = compute_key_ratios(resultat_df, balans_df)
+# The balance-sheet ratios also exist for the opening balance, so each
+# card can show how the budget year moves them.
+opening_ratios = opening_key_ratios(balans_df)
 
 
 def _ratio(value: float | None) -> str:
@@ -999,18 +1113,31 @@ def _ratio_card(
     words: tuple[str, str],
     benchmark: str,
     weak_variant: str = "warning",
+    change: tuple[float | None, float | None, str] | None = None,
 ) -> str:
     """Key-ratio card with a status word and its benchmark as the delta line.
 
     ``ok`` is None when the ratio cannot be computed: no status then.
+    ``change`` is (opening, budget, kind) with kind "pct" or "times"; the
+    delta line then starts with the change against the opening balance.
     """
+    delta, direction = benchmark, "flat"
+    if change is not None and change[0] is not None and change[1] is not None:
+        diff = change[1] - change[0]
+        text = (
+            t("{0} procentenheter", display_minus(f"{diff * 100:+.1f}".replace(".", ",")))
+            if change[2] == "pct"
+            else t("{0} ggr", display_minus(f"{diff:+.2f}".replace(".", ",")))
+        )
+        delta = t("{0} mot IB · {1}", text, benchmark)
+        direction = "up" if diff > 1e-9 else "down" if diff < -1e-9 else "flat"
     if ok is None:
-        return kpi_card(label, value, delta=benchmark, delta_direction="flat")
+        return kpi_card(label, value, delta=delta, delta_direction=direction)
     return kpi_card(
         label,
         value,
-        delta=benchmark,
-        delta_direction="flat",
+        delta=delta,
+        delta_direction=direction,
         variant="success" if ok else weak_variant,
         status=words[0] if ok else words[1],
     )
@@ -1029,6 +1156,7 @@ render_kpi_row([
         _meets(key_ratios["soliditet"], 0.2),
         (t("Stark"), t("Svag")),
         t("riktvärde ≥ 20 %"),
+        change=(opening_ratios["soliditet"], key_ratios["soliditet"], "pct"),
     ),
     _ratio_card(
         t("Rörelsemarginal"),
@@ -1044,6 +1172,7 @@ render_kpi_row([
         _meets(key_ratios["balanslikviditet"], 2.0),
         (t("Trygg"), t("Låg")),
         t("riktvärde ≥ 2 ggr"),
+        change=(opening_ratios["balanslikviditet"], key_ratios["balanslikviditet"], "times"),
     ),
 ])
 render_kpi_row([
@@ -1053,6 +1182,7 @@ render_kpi_row([
         _meets(key_ratios["kassalikviditet"], 1.0),
         (t("Trygg"), t("Låg")),
         t("riktvärde ≥ 1 ggr"),
+        change=(opening_ratios["kassalikviditet"], key_ratios["kassalikviditet"], "times"),
     ),
     kpi_card(t("Avkastning på eget kapital"), _ratio(key_ratios["avkastning_ek"])),
     kpi_card(t("Avkastning på totalt kapital"), _ratio(key_ratios["avkastning_tk"])),
@@ -1073,6 +1203,11 @@ with st.expander(t("Så räknas nyckeltalen")):
         t("Kortfristiga skulder är här lika med leverantörsskulderna, eftersom "
         "budgeten inte har andra kortfristiga skulder.")
     )
+    st.caption(
+        t("Förändringen mot IB jämför budgetårets slut med den ingående balansen. "
+        "Rörelsemarginal och avkastning bygger på årets resultat och har ingen "
+        "jämförelse, eftersom föregående års resultaträkning inte finns i budgeten.")
+    )
 
 # ===========================================================================
 # STEG 4 -- LIKVIDITETSBUDGET PER MÅNAD
@@ -1080,11 +1215,13 @@ with st.expander(t("Så räknas nyckeltalen")):
 
 _SEASON_OPTIONS = [*SEASON_PROFILES, "Egen"]
 
-with st.expander(t("Steg 4: Likviditetsbudget per månad"), expanded=False):
+with st.expander(t("Steg 4: Budget per månad, säsong och periodiseringar"), expanded=False):
     st.markdown(
         t("Årsbudgeten visar om kassan räcker vid årets slut, men inte om den "
         "räcker *under* året. Här fördelas försäljning och inköp efter en "
-        "säsongsprofil och betalningarna förskjuts med kredittiderna från steg 2.")
+        "säsongsprofil och betalningarna förskjuts med kredittiderna från steg 2. "
+        "Resultatet hamnar i den månad intäkten och kostnaden hör till, medan "
+        "kassan rör sig när pengarna betalas: skillnaden är periodiseringseffekter.")
     )
     col_in4, col_res4 = st.columns([1, 2], gap="large")
 
@@ -1152,6 +1289,30 @@ with st.expander(t("Steg 4: Likviditetsbudget per månad"), expanded=False):
         )
         st.session_state["bud_fin_manad"] = fin_manad
 
+        st.markdown(t("**Förskott**"))
+        lokal_forskott = st.checkbox(
+            t("Lokalhyran betalas kvartalsvis i förskott"),
+            value=bool(st.session_state["bud_lokal_forskott"]),
+            key="inp_lokal_forskott",
+            help=t("Hyran för januari till mars betalas i januari, april till juni i april och så vidare. Kostnaden fördelas ändå jämnt per månad."),
+        )
+        st.session_state["bud_lokal_forskott"] = lokal_forskott
+        forutbetalt = st.number_input(
+            t("Förutbetalt i januari (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_forutbetalt"]),
+            step=10_000.0,
+            format="%.0f",
+            key="inp_forutbetalt",
+            help=t("Den del av övriga kostnader som betalas för hela året i januari, till exempel försäkringar och licenser. Kostnaden fördelas med en tolftedel per månad."),
+        )
+        st.session_state["bud_forutbetalt"] = forutbetalt
+        if forutbetalt > ovriga:
+            st.caption(
+                t("Förskottet kan inte vara större än övriga kostnader ({0}), så {0} används.",
+                  format_sek(ovriga))
+            )
+
     with col_res4:
         _skatt = abs(float(resultat_df.loc[resultat_df["Post"] == "Skatt", "Belopp"].values[0]))
         manad_df = build_manadsbudget(
@@ -1172,7 +1333,21 @@ with st.expander(t("Steg 4: Likviditetsbudget per månad"), expanded=False):
             investering_manad=inv_manad,
             finansiering=finansiering_belopp,
             finansiering_manad=fin_manad,
+            lokal_forskott=lokal_forskott,
+            forutbetalt=forutbetalt,
         )
+        manad_resultat_df = build_manadsresultat(
+            forsaljning=forsaljning,
+            rorliga=rorliga,
+            personal=personal,
+            lokal=lokal,
+            avskrivningar=avskrivningar,
+            ovriga=ovriga,
+            finansiella=finansiella,
+            skatt=_skatt,
+            season=season_weights,
+        )
+        periodisering_df = build_periodisering(manad_resultat_df, manad_df)
         _ub_row = manad_df.loc["Likvida medel UB", list(MONTHS)]
         _lowest_month = str(_ub_row.idxmin())
         _lowest = float(_ub_row.min())
@@ -1209,32 +1384,58 @@ with st.expander(t("Steg 4: Likviditetsbudget per månad"), expanded=False):
                 )
             )
 
-        _netto = manad_df.loc["Nettoflöde", list(MONTHS)].tolist()
-        fig_manad = go.Figure()
-        fig_manad.add_trace(go.Bar(
-            x=[t(m) for m in MONTHS],
-            y=_netto,
-            name=t("Nettoflöde"),
-            marker_color=[COLORS["success"] if v >= 0 else COLORS["danger"] for v in _netto],
-            opacity=0.8,
-        ))
-        fig_manad.add_trace(go.Scatter(
-            x=[t(m) for m in MONTHS],
-            y=_ub_row.tolist(),
-            name=t("Likvida medel UB"),
-            mode="lines+markers",
-            line=dict(color=COLORS["primary"], width=2),
-        ))
+        period = chart_switch("bud_period", PERIODS, label="Period")
+        manad_view = _with_total(aggregate_periods(manad_df, period), manad_df, period)
+        _cols = [c for c in manad_view.columns if c != "Totalt"]
+        _x = [t(c) for c in _cols]
+        manad_chart = chart_switch(
+            "bud_chart_manad", ("Kassaflöde och saldo", "Resultat mot kassaflöde")
+        )
+        if manad_chart == "Kassaflöde och saldo":
+            _netto = manad_view.loc["Nettoflöde", _cols].tolist()
+            fig_manad = go.Figure()
+            fig_manad.add_trace(go.Bar(
+                x=_x,
+                y=_netto,
+                name=t("Nettoflöde"),
+                marker_color=[COLORS["success"] if v >= 0 else COLORS["danger"] for v in _netto],
+                opacity=0.8,
+            ))
+            fig_manad.add_trace(go.Scatter(
+                x=_x,
+                y=manad_view.loc["Likvida medel UB", _cols].tolist(),
+                name=t("Likvida medel UB"),
+                mode="lines+markers",
+                line=dict(color=COLORS["primary"], width=2),
+            ))
+            _title = t("Kassaflöde och saldo per {0}", t(_PERIOD_NOUN[period]))
+        else:
+            _pv = aggregate_periods(periodisering_df, period, opening_rows=(), closing_rows=())
+            fig_manad = go.Figure()
+            fig_manad.add_trace(go.Scatter(
+                x=_x,
+                y=_pv.loc["Resultat (periodiserat)", _cols].tolist(),
+                name=t("Resultat (periodiserat)"),
+                mode="lines+markers",
+                line=dict(color=COLORS["primary"], width=2),
+            ))
+            fig_manad.add_trace(go.Scatter(
+                x=_x,
+                y=_pv.loc["Kassaflöde från rörelsen", _cols].tolist(),
+                name=t("Kassaflöde från rörelsen"),
+                mode="lines+markers",
+                line=dict(color=COLORS["warning"], width=2, dash="dash"),
+            ))
+            _title = t("Resultat mot kassaflöde per {0}", t(_PERIOD_NOUN[period]))
         fig_manad.add_hline(y=0, line_dash="dot", line_color=COLORS["neutral"], line_width=1)
-        apply_layout(fig_manad, title=t("Kassaflöde och saldo per månad"), height=380)
+        apply_layout(fig_manad, title=_title, height=380)
         show_chart(fig_manad)
 
         # Numeric and right-aligned (sorts by value). Rounding to whole
         # kronor first gives the same text as format_number(v, 0).
-        _month_cols = [c for c in manad_df.columns if c in (*MONTHS, "Totalt")]
         fin_dataframe(
-            manad_df.round(0).astype("int64").reset_index(),
-            num=_month_cols,
+            manad_view.round(0).astype("int64").reset_index(),
+            num=list(manad_view.columns),
             text=["Post"],
         )
         st.caption(
@@ -1244,6 +1445,51 @@ with st.expander(t("Steg 4: Likviditetsbudget per månad"), expanded=False):
             "kan skilja sig från Likvida medel UB i steg 2, eftersom årsbudgeten "
             "även räknar med lagrets förändring och månadsbudgeten räknar med "
             "30-dagarsmånader.")
+        )
+
+    st.markdown(t("#### Periodiseringseffekter: resultat är inte kassaflöde"))
+    st.markdown(
+        t("Raderna visar varför kassaflödet från rörelsen skiljer sig från resultatet "
+        "i varje {0}. Positiva belopp betyder att kassan får mer än resultatet visar, "
+        "negativa att pengarna går ut före kostnaden eller kommer in efter intäkten.",
+        t(_PERIOD_NOUN[period]))
+    )
+    _per_view = _with_total(
+        aggregate_periods(periodisering_df, period, opening_rows=(), closing_rows=()),
+        periodisering_df,
+        period,
+    )
+    fin_dataframe(
+        _per_view.round(0).astype("int64").reset_index(),
+        num=list(_per_view.columns),
+        text=["Post"],
+    )
+    _per_total = periodisering_df["Totalt"]
+    _largest = max(PERIODISERING_POSTS[1:-1], key=lambda post: abs(float(_per_total[post])))
+    st.caption(
+        t("Över hela året är resultatet {0} och kassaflödet från rörelsen {1}. "
+        "Den största skillnaden kommer från raden \"{2}\" ({3}).",
+          display_minus(format_sek(float(_per_total["Resultat (periodiserat)"]))),
+          display_minus(format_sek(float(_per_total["Kassaflöde från rörelsen"]))),
+          t(_largest),
+          display_minus(format_signed_sek(float(_per_total[_largest]))))
+    )
+
+    with st.expander(t("Resultatbudget per period (säsongsfördelad)")):
+        _res_view = _with_total(
+            aggregate_periods(manad_resultat_df, period, opening_rows=(), closing_rows=()),
+            manad_resultat_df,
+            period,
+        )
+        fin_dataframe(
+            _res_view.round(0).astype("int64").reset_index(),
+            num=list(_res_view.columns),
+            text=["Post"],
+        )
+        st.caption(
+            t("Försäljning och rörliga kostnader följer säsongsprofilen. Övriga "
+            "kostnader, avskrivningar och skatt fördelas jämnt. Kolumnen Totalt "
+            "är lika med resultatbudgeten i steg 1.")
         )
 
 # ===========================================================================
@@ -1433,6 +1679,7 @@ save_state(
         "bud_season_weights": [float(w) for w in st.session_state["bud_season_weights"]],
         "bud_inv_manad": int(st.session_state["bud_inv_manad"]),
         "bud_fin_manad": int(st.session_state["bud_fin_manad"]),
+        "bud_lokal_forskott": bool(st.session_state["bud_lokal_forskott"]),
     },
 )
 

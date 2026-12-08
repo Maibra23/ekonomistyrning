@@ -17,7 +17,7 @@ from utils.flows import (
 def _sankey(fig):
     trace = fig.data[0]
     labels = [label.split("<br>")[0] for label in trace.node.label]
-    links = list(zip(trace.link.source, trace.link.target, trace.link.value))
+    links = list(zip(trace.link.source, trace.link.target, trace.link.value, strict=True))
     return labels, links
 
 

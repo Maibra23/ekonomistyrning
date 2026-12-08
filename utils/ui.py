@@ -901,6 +901,19 @@ ol.eks-stepper > li.eks-stepper-item {
     margin: 2px 0 0;
     overflow-wrap: anywhere;
 }
+/* --- Table with in-cell bars (utils.tables.bar_table_html) --- */
+.eks-bartable .tone-positive { color: %(positive)s; }
+.eks-bartable .tone-negative { color: %(negative)s; }
+.eks-bartable-barcol { width: 28%%; min-width: 96px; }
+.eks-bartable-bar {
+    display: block;
+    height: 7px;
+    border-radius: 2px;
+    margin: 2px 0;
+}
+.eks-bartable-ib { background: %(border_strong)s; }
+.eks-bartable-ub { background: %(primary)s; }
+
 /* --- Formula chain (utils.flows.chain_html) --- */
 .eks-chain {
     font-family: %(font_ui)s;

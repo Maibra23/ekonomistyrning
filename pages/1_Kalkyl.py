@@ -22,6 +22,14 @@ from utils.explain import (
     steps_sjalvkostnad,
 )
 from utils.export import table_range
+from utils.flows import (
+    abc_chain,
+    abc_flow,
+    contribution_chain,
+    contribution_flow,
+    selfcost_chain,
+    selfcost_flow,
+)
 from utils.formatting import format_number, format_percent, format_sek
 from utils.i18n import t
 from utils.kalkyl import (
@@ -32,14 +40,6 @@ from utils.kalkyl import (
     contribution_sensitivity,
     price_from_markup,
     self_cost_palagg,
-)
-from utils.flows import (
-    abc_chain,
-    abc_flow,
-    contribution_chain,
-    contribution_flow,
-    selfcost_chain,
-    selfcost_flow,
 )
 from utils.page_blocks import (
     cached_excel,
