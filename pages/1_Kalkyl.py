@@ -33,6 +33,14 @@ from utils.kalkyl import (
     price_from_markup,
     self_cost_palagg,
 )
+from utils.flows import (
+    abc_chain,
+    abc_flow,
+    contribution_chain,
+    contribution_flow,
+    selfcost_chain,
+    selfcost_flow,
+)
 from utils.page_blocks import (
     cached_excel,
     finish_scenario,
@@ -110,8 +118,13 @@ def _render_llm_section(
     *,
     steps_text: Callable[[], str],
     interpretation: str,
+    diagram_html: str | None = None,
 ) -> None:
     """Render the explanation, step-by-step guide and Q&A chat for a tab.
+
+    ``diagram_html`` is the formula drawn as boxes and arrows with the
+    student's numbers (utils.flows), shown first so the explanation has a
+    picture to refer to.
 
     The explanation and the guide only run when the student presses a
     button. Offline, the explanation uses the four-section template with
@@ -123,6 +136,8 @@ def _render_llm_section(
     }
 
     with tutor_panel("Förklaring"):
+        if diagram_html:
+            st.html(diagram_html)
         render_tutor_explanation(
             state_key=f"{tab_key}_llm",
             inputs=inputs,
@@ -482,7 +497,20 @@ with tab_sj:
         ],
     })
 
-    with st.expander(t("Detaljerad kostnadstabell")):
+    # The table lists the numbers; the flow beside it shows how each part
+    # feeds the next total, with band widths in proportion to the amounts.
+    st.markdown(t("#### Detaljerad kostnadstabell"))
+    sj_flow_col, sj_table_col = st.columns([3, 2], gap="large")
+    with sj_flow_col:
+        fig_sj_flow = selfcost_flow(
+            dm, dm * mo_pct / 100, dl, dl * to_pct / 100, ao_u, fo_u,
+            pricing["vinst_per_styck"],
+        )
+        if fig_sj_flow is not None:
+            show_chart(fig_sj_flow)
+        else:
+            st.caption(t("Ange kostnader större än noll för att se kostnadsflödet."))
+    with sj_table_col:
         fin_dataframe(sj_df, money=("Belopp (kr)",), money_decimals=2, text=("Kostnadspost",))
 
     # Build inputs/outputs dicts for the explanation
@@ -516,6 +544,7 @@ with tab_sj:
         scenario_name=_sj_info_for_llm["foretag_namn"] if _sj_info_for_llm else None,
         steps_text=lambda: steps_sjalvkostnad(dm, dl, mo_pct, to_pct, ao_pct, fo_pct, units_sj),
         interpretation=interpret_sjalvkostnad(dm, dl, mo_pct, to_pct, ao_pct, fo_pct),
+        diagram_html=selfcost_chain(dm, dl, mo_pct, to_pct, ao_pct, fo_pct, markup_pct),
     )
 
     # Build export sheets
@@ -686,6 +715,11 @@ with tab_bid:
     apply_layout(fig_bid, title=t("Intäkter och kostnader vid aktuell volym (kr)"), height=360)
     with bid_charts_slot:
         show_chart(fig_bid)
+        fig_bid_flow = contribution_flow(
+            bid["total_intakt"], bid["total_rorlig_kostnad"], fasta
+        )
+        if fig_bid_flow is not None:
+            show_chart(fig_bid_flow)
 
     # Breakeven line chart
     if tb > 0 and bid["breakeven_units"] is not None:
@@ -772,6 +806,7 @@ with tab_bid:
         scenario_name=(st.session_state.get("bid_scenario_info") or {}).get("foretag_namn"),
         steps_text=lambda: steps_bidrag(pris, rorlig, fasta, units_bid),
         interpretation=interpret_bidrag(pris, rorlig, fasta, units_bid),
+        diagram_html=contribution_chain(pris, rorlig, fasta, units_bid),
     )
 
     bid_df = pd.DataFrame({
@@ -1060,6 +1095,20 @@ with tab_abc:
             apply_layout(fig_abc, title=t("Kostnadsfördelning per produkt/tjänst (kr)"), height=380)
             show_chart(fig_abc)
 
+            fig_abc_flow = abc_flow(
+                activities,
+                {
+                    name: {
+                        a["name"]: float(abc_result.loc[name, a["name"]])
+                        for a in activities if a["name"] in abc_result.columns
+                    }
+                    for name in product_names
+                },
+                {name: float(abc_result.loc[name, "direkt_kostnad"]) for name in product_names},
+            )
+            if fig_abc_flow is not None:
+                show_chart(fig_abc_flow)
+
             # ABC against a traditional single overhead rate: the point of
             # ABC is to reveal which products the traditional method
             # cross-subsidises.
@@ -1146,6 +1195,7 @@ with tab_abc:
                 scenario_name=(st.session_state.get("abc_scenario_info") or {}).get("foretag_namn"),
                 steps_text=lambda: steps_abc(activities, products_list),
                 interpretation=abc_interpretation,
+                diagram_html=abc_chain(activities, products_list),
             )
 
             abc_export_df = abc_result.reset_index().rename(columns={"index": "Produkt"})

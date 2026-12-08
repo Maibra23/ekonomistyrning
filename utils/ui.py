@@ -901,6 +901,69 @@ ol.eks-stepper > li.eks-stepper-item {
     margin: 2px 0 0;
     overflow-wrap: anywhere;
 }
+/* --- Formula chain (utils.flows.chain_html) --- */
+.eks-chain {
+    font-family: %(font_ui)s;
+    margin: 4px 0 16px;
+}
+.eks-chain-row { margin-bottom: 12px; }
+.eks-chain-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: %(text_secondary)s;
+    margin-bottom: 6px;
+}
+.eks-chain-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 6px;
+}
+.eks-chain-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    max-width: 100%%;
+    padding: 6px 10px;
+    border: 1px solid %(border)s;
+    border-left: 3px solid %(border_strong)s;
+    border-radius: 4px;
+    background: %(canvas)s;
+}
+.eks-chain-step { border-left-color: %(caution)s; }
+.eks-chain-total {
+    border-left-color: %(primary)s;
+    background: %(primary_subtle)s;
+}
+.eks-chain-negative {
+    border-left-color: %(negative)s;
+    background: %(negative_subtle)s;
+}
+.eks-chain-label {
+    font-size: 11px;
+    line-height: 1.3;
+    color: %(text_secondary)s;
+    overflow-wrap: anywhere;
+}
+.eks-chain-value {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: %(text_primary)s;
+    white-space: nowrap;
+}
+.eks-chain-op {
+    align-self: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: %(text_secondary)s;
+    padding: 0 2px;
+}
+.eks-chain-caption {
+    font-size: 12px;
+    color: %(text_secondary)s;
+}
 .eks-company-project {
     font-size: 13px;
     line-height: 1.5;
