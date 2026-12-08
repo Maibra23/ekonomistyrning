@@ -1,4 +1,4 @@
-# Ekonomistyrning Sandbox
+# Ekonomistyrning
 
 ![CI](https://github.com/Maibra23/ekonomistyrning/actions/workflows/ci.yml/badge.svg)
 
