@@ -888,6 +888,20 @@ _MODULE_SCHEMAS = {
     ),
 }
 
+# Every scenario also describes the company itself, so the student knows
+# what kind of business the numbers belong to. Spliced in after
+# "foretag_namn" in each module schema.
+_PROFILE_SCHEMA = (
+    '  "foretag_profil": {\n'
+    '    "bransch": "Bransch, till exempel Tillverkning, plåtbearbetning",\n'
+    '    "erbjudande": "Vad företaget säljer, en kort fras",\n'
+    '    "kunder": "Vilka kunderna är, en kort fras",\n'
+    '    "anstallda": 0,\n'
+    '    "omsattning_mkr": 0,\n'
+    '    "kostnadsstruktur": "Mest rörliga, mest fasta eller blandad, med de största posterna"\n'
+    '  },\n'
+)
+
 
 def build_scenario_generation_prompt(
     module: str,
@@ -934,11 +948,19 @@ def build_scenario_generation_prompt(
         "till tre meningar och ange bransch, produkt eller tjänst, "
         "ungefärlig storlek (mikro, små eller medelstort) samt något "
         "som motiverar de valda siffrorna. "
+        "Fältet foretag_profil ska alltid fyllas i: bransch, vad företaget "
+        "säljer, till vilka kunder, antal anställda, omsättning i miljoner "
+        "kronor och kostnadsstruktur. Omsättningen ska stämma med "
+        "siffrorna i scenariot. "
         "Output måste vara GILTIG JSON och INGENTING annat, ingen "
         "omgivande prosa, ingen markdown och inga förklaringar."
     )
 
-    schema = _MODULE_SCHEMAS[module]
+    schema = _MODULE_SCHEMAS[module].replace(
+        '"foretag_namn": "Företagsnamn AB",\n',
+        '"foretag_namn": "Företagsnamn AB",\n' + _PROFILE_SCHEMA,
+        1,
+    )
     difficulty_hint = _DIFFICULTY_HINTS[difficulty]
 
     company_block = ""
@@ -946,8 +968,14 @@ def build_scenario_generation_prompt(
         name = str(company.get("foretag_namn", "")).strip()
         desc = str(company.get("beskrivning", "")).strip()
         desc_line = f" Beskrivning: {desc}" if desc else ""
+        profile = company.get("profil")
+        profile_line = (
+            "\nforetag_profil (kopiera oförändrad): "
+            + json.dumps(profile, ensure_ascii=False)
+            if isinstance(profile, dict) else ""
+        )
         company_block = (
-            f"Företaget är redan valt: {name}.{desc_line}\n"
+            f"Företaget är redan valt: {name}.{desc_line}{profile_line}\n"
             "Använd EXAKT detta företagsnamn (foretag_namn) och håll "
             "bransch och storlek konsistenta med beskrivningen. Generera "
             "nya modulspecifika siffror som passar samma företag.\n\n"

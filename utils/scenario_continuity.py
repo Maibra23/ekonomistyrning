@@ -1,46 +1,47 @@
-"""UI helper for cross-module company adoption.
+"""Cross-module company continuity.
 
-The sidebar "Aktuellt företag" banner used to be cosmetic: only the name
-followed the student between modules. This helper gives every module's
-scenario generator an "Använd <företag> här" button that re-generates
-module-specific numbers for the same company via
-``utils.scenarios.generate_scenario(..., company=...)``, completing the
-pedagogical loop kalkyl → investering → budget → uppföljning.
+A company generated in one module is the app-wide current company
+(``utils.scenarios.set_current_scenario``). Every other module follows it
+automatically: the first time a module renders after a new company was
+published, it builds its own numbers for that company. The module then
+keeps those numbers, including the student's own edits, until a new
+company is generated somewhere.
+
+Each scenario row (``prefix``) remembers the ``uid`` of the company it
+last loaded in ``<prefix>_company_uid``; a different current ``uid`` means
+there is a new company to follow.
 """
 from __future__ import annotations
 
 import streamlit as st
 
-from utils.i18n import t
 from utils.scenarios import get_current_scenario
 
 
-def render_adopt_button(module: str, key: str) -> dict | None:
-    """Render the adopt button when a current company exists from another module.
+def company_uid_key(prefix: str) -> str:
+    """Session key holding the uid of the company a scenario row loaded."""
+    return f"{prefix}_company_uid"
 
-    Returns a dict with ``foretag_namn``, ``beskrivning`` and ``difficulty``
-    when the button was clicked this run, otherwise None (also when no
-    foreign current company exists, in which case nothing is rendered).
+
+def pending_company(prefix: str) -> dict | None:
+    """The current company when this scenario row has not loaded it yet.
+
+    Returns a dict with ``foretag_namn``, ``beskrivning``, ``profil``,
+    ``difficulty`` and ``uid``, otherwise None (no current company, or
+    this row already shows it).
     """
     current = get_current_scenario()
-    if not current or current.get("source_module") == module:
+    if not current or not current.get("uid"):
+        return None
+    if st.session_state.get(company_uid_key(prefix)) == current["uid"]:
         return None
     name = str(current.get("foretag_namn", "")).strip()
     if not name:
         return None
-    clicked = st.button(
-        t("Använd {0} här", name),
-        key=key,
-        help=(
-            t("Hämtar in det aktuella företaget från den modul där det "
-            "genererades och tar fram siffror som passar den här modulen.")
-        ),
-        width="stretch",
-    )
-    if not clicked:
-        return None
     return {
         "foretag_namn": name,
         "beskrivning": str(current.get("beskrivning", "")).strip(),
+        "profil": current.get("profil"),
         "difficulty": str(current.get("difficulty", "medel")) or "medel",
+        "uid": current["uid"],
     }

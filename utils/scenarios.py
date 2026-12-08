@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import random
+import uuid
 from typing import Any
 
 from utils.llm import LLMUnavailableError, cached_chat
@@ -247,18 +248,150 @@ _TEXT_KEYS = frozenset(
      "name", "cost_driver", "kostnadsslag"}
 )
 
-_COMPANY_NAMES: tuple[str, ...] = (
-    "Nordvik Industri AB",
-    "Sävsjö Komponenter AB",
-    "Lindgren & Partner AB",
-    "Kustkraft Produktion AB",
-    "Mälardalens Verkstad AB",
-    "Bergslagens Tillverkning AB",
-    "Vänern Logistik AB",
-    "Sundström Tjänster AB",
-    "Aurora Teknik AB",
-    "Granlund & Söner AB",
+# ---------------------------------------------------------------------------
+# Company profiles
+#
+# Every generated company carries a ``foretag_profil`` so the student can
+# see what kind of business it is: industry, what it sells and to whom,
+# size and cost structure. The offline generator draws from the pool below;
+# the LLM must return the same keys (see ``PROFILE_KEYS``).
+# ---------------------------------------------------------------------------
+
+PROFILE_KEYS: tuple[str, ...] = (
+    "bransch",
+    "erbjudande",
+    "kunder",
+    "anstallda",
+    "omsattning_mkr",
+    "kostnadsstruktur",
 )
+
+# (name, bransch, erbjudande, kunder, omsättning per anställd i mkr,
+#  kostnadsstruktur, base omsättning i mkr)
+_COMPANY_POOL: tuple[tuple[str, str, str, str, float, str, float], ...] = (
+    (
+        "Nordvik Industri AB", "Tillverkning, verkstadsindustri",
+        "Svarvade och frästa metallkomponenter i korta serier",
+        "Maskintillverkare och underleverantörer i Sverige",
+        1.6, "Mest rörliga kostnader: material och direkt lön", 9.0,
+    ),
+    (
+        "Sävsjö Komponenter AB", "Tillverkning, trä och möbler",
+        "Möbelkomponenter i massivträ och skivmaterial",
+        "Möbeltillverkare i Småland och Norden",
+        1.8, "Mest rörliga kostnader: virke, beslag och lön", 11.0,
+    ),
+    (
+        "Lindgren & Partner AB", "Tjänster, redovisning och rådgivning",
+        "Löpande bokföring, bokslut och skatterådgivning",
+        "Små och medelstora företag i regionen",
+        1.1, "Mest fasta kostnader: personal och lokaler", 6.0,
+    ),
+    (
+        "Kustkraft Produktion AB", "Tillverkning, energiteknik",
+        "Styrskåp och elcentraler till vind- och solparker",
+        "Energibolag och installationsfirmor",
+        2.2, "Blandad: dyra komponenter och en stor fast verkstad", 14.0,
+    ),
+    (
+        "Mälardalens Verkstad AB", "Tillverkning, plåtbearbetning",
+        "Laserskurna och bockade plåtdetaljer",
+        "Fordons- och byggindustrin i Mälardalen",
+        1.7, "Mest rörliga kostnader: plåt och maskintid", 12.0,
+    ),
+    (
+        "Bergslagens Tillverkning AB", "Tillverkning, gjuteri",
+        "Gjutna detaljer i aluminium och järn",
+        "Pump-, ventil- och fordonstillverkare",
+        1.9, "Blandad: energi och material rörliga, ugnar och lokaler fasta", 16.0,
+    ),
+    (
+        "Vänern Logistik AB", "Handel och logistik",
+        "Lagerhållning, plock och utleverans åt e-handlare",
+        "Svenska e-handelsföretag",
+        2.4, "Blandad: frakt rörlig, lager och personal fasta", 10.0,
+    ),
+    (
+        "Sundström Tjänster AB", "Tjänster, fastighetsservice",
+        "Städning och fastighetsskötsel",
+        "Bostadsrättsföreningar och fastighetsbolag",
+        0.8, "Mest fasta kostnader: personal och fordon", 5.0,
+    ),
+    (
+        "Aurora Teknik AB", "Tillverkning, elektronik",
+        "Kretskort och mätinstrument för industrin",
+        "Industriföretag i Norden och Tyskland",
+        2.6, "Blandad: dyra komponenter, utveckling och test fasta", 18.0,
+    ),
+    (
+        "Granlund & Söner AB", "Handel, byggvaror",
+        "Byggvaror och verktyg i två butiker",
+        "Hantverkare och privatpersoner",
+        3.0, "Mest rörliga kostnader: inköp av varor", 13.0,
+    ),
+)
+
+
+def _pool_profile(entry: tuple, omsattning_mkr: float) -> dict[str, Any]:
+    """Profile dict for one pool entry at a given revenue."""
+    _name, bransch, erbjudande, kunder, per_anstalld, struktur, _base = entry
+    return {
+        "bransch": bransch,
+        "erbjudande": erbjudande,
+        "kunder": kunder,
+        "anstallda": max(2, int(round(omsattning_mkr / per_anstalld))),
+        "omsattning_mkr": round(omsattning_mkr, 1),
+        "kostnadsstruktur": struktur,
+    }
+
+
+def normalize_profile(profile: Any) -> dict[str, Any] | None:
+    """Return a cleaned profile, or None when a field is missing or empty."""
+    if not isinstance(profile, dict):
+        return None
+    out: dict[str, Any] = {}
+    for key in ("bransch", "erbjudande", "kunder", "kostnadsstruktur"):
+        text = str(profile.get(key, "")).strip()
+        if not text:
+            return None
+        out[key] = text
+    try:
+        anstallda = int(round(float(profile.get("anstallda"))))
+        omsattning = float(profile.get("omsattning_mkr"))
+    except (TypeError, ValueError):
+        return None
+    if anstallda < 1 or omsattning <= 0:
+        return None
+    out["anstallda"] = anstallda
+    out["omsattning_mkr"] = round(omsattning, 1)
+    return out
+
+
+def _lower_first(text: str) -> str:
+    return text[:1].lower() + text[1:]
+
+
+def describe_profile(name: str, profile: dict[str, Any]) -> str:
+    """Two plain sentences describing the company."""
+    mkr = f"{profile['omsattning_mkr']:.1f}".replace(".0", "").replace(".", ",")
+    return (
+        f"{name} säljer {_lower_first(profile['erbjudande'])} till "
+        f"{_lower_first(profile['kunder'])}. "
+        f"Företaget har cirka {profile['anstallda']} anställda och omsätter "
+        f"cirka {mkr} mkr per år."
+    )
+
+
+def scenario_revenue(module: str, scenario: dict[str, Any]) -> float | None:
+    """Annual revenue in kronor implied by a module's numbers, if any."""
+    try:
+        if module == "budget":
+            return float((scenario.get("intakter") or {}).get("Försäljning"))
+        if module == "kalkyl_bidrag":
+            return float(scenario["pris_per_styck"]) * float(scenario["volym"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return None
 
 
 # Difficulty-driven monetary scaling. Each tier picks its factor uniformly
@@ -325,14 +458,15 @@ def _apply_variation(
     module: str,
     base: dict[str, Any],
     difficulty: str = "medel",
-    company: dict[str, str] | None = None,
+    company: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Return a varied copy of ``base`` with a fresh company name.
+    """Return a varied copy of ``base`` with a fresh company identity.
 
     ``difficulty`` selects the monetary scaling and rate nudge windows so
     a "lätt" fallback is visibly smaller and rounder than a "svår" one.
-    When ``company`` is given (cross-module continuity), its name and
-    description override the random/template identity.
+    When ``company`` is given (cross-module continuity), its name, profile
+    and description override the random identity, and modules whose
+    numbers imply a revenue are scaled to the company's revenue.
     """
     if not base:
         return base
@@ -344,14 +478,30 @@ def _apply_variation(
         difficulty, _DIFFICULTY_RATE_RANGES["medel"]
     )
     factor = rng.uniform(*factor_range)
+    adopted = normalize_profile((company or {}).get("profil"))
+    base_revenue = scenario_revenue(module, base)
+    if adopted and base_revenue:
+        target = adopted["omsattning_mkr"] * 1_000_000
+        # Budget revenue scales linearly with the factor; in the bidrag
+        # case price and volume both scale, so revenue grows with its square.
+        factor = target / base_revenue
+        if module == "kalkyl_bidrag":
+            factor = factor ** 0.5
     varied = _vary(base, factor, rng, rate_range)
-    varied["foretag_namn"] = rng.choice(_COMPANY_NAMES)
+
+    entry = rng.choice(_COMPANY_POOL)
+    varied["foretag_namn"] = entry[0]
+    revenue = scenario_revenue(module, varied)
+    omsattning = revenue / 1_000_000 if revenue else entry[6] * factor
+    varied["foretag_profil"] = _pool_profile(entry, omsattning)
+    if module != "investering":
+        varied["bransch_beskrivning"] = describe_profile(entry[0], varied["foretag_profil"])
     _apply_company_identity(varied, company)
     return varied
 
 
 def _apply_company_identity(
-    scenario: dict[str, Any], company: dict[str, str] | None
+    scenario: dict[str, Any], company: dict[str, Any] | None
 ) -> None:
     """Force the adopted company's identity onto ``scenario`` in place.
 
@@ -366,12 +516,15 @@ def _apply_company_identity(
     desc = str(company.get("beskrivning", "")).strip()
     if desc and "bransch_beskrivning" in scenario:
         scenario["bransch_beskrivning"] = desc
+    profile = normalize_profile(company.get("profil"))
+    if profile:
+        scenario["foretag_profil"] = profile
 
 
 def _fallback_for(
     module: str,
     difficulty: str = "medel",
-    company: dict[str, str] | None = None,
+    company: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a placeholder scenario for ``module`` with per-call variation.
 
@@ -426,7 +579,9 @@ def list_modules_for_scenarios() -> list[str]:
 def generate_scenario(
     module: str,
     difficulty: str = "medel",
-    company: dict[str, str] | None = None,
+    company: dict[str, Any] | None = None,
+    *,
+    use_llm: bool = True,
 ) -> dict[str, Any]:
     """Generate a fresh fiktivt svenskt företag scenario via the LLM.
 
@@ -435,18 +590,24 @@ def generate_scenario(
         difficulty: One of "latt", "medel", "svar". Invalid difficulties
             fall back to "medel".
         company: Optional already-chosen company ({"foretag_namn",
-            "beskrivning"}) for cross-module continuity. The returned
-            scenario always carries this exact name.
+            "beskrivning", "profil"}) for cross-module continuity. The
+            returned scenario always carries this exact name and profile.
+        use_llm: False skips the LLM and builds the numbers offline, which
+            is instant and free. Used when a company follows the student
+            into another module.
 
     Returns:
         Dict with the keys required for ``module`` (see ``_REQUIRED_KEYS``).
         On any failure (LLM unavailable, invalid JSON, missing keys), a
-        deterministic fallback dict is returned instead.
+        deterministic fallback dict is returned instead. Every scenario
+        carries a ``foretag_profil`` (see ``PROFILE_KEYS``).
     """
     if module not in _REQUIRED_KEYS:
         raise ValueError(f"Ogiltig modul: {module}")
     if difficulty not in SUPPORTED_SCENARIO_DIFFICULTIES:
         difficulty = "medel"
+    if not use_llm:
+        return _fallback_for(module, difficulty, company)
 
     try:
         system_prompt, user_prompt = build_scenario_generation_prompt(
@@ -465,6 +626,13 @@ def generate_scenario(
     required = _REQUIRED_KEYS[module]
     if not all(key in parsed for key in required):
         return _fallback_for(module, difficulty, company)
+    profile = normalize_profile(parsed.get("foretag_profil"))
+    if profile is None and not company:
+        # A company without a profile leaves the student guessing what it
+        # does, so it is not accepted.
+        return _fallback_for(module, difficulty, company)
+    if profile is not None:
+        parsed["foretag_profil"] = profile
     _apply_company_identity(parsed, company)
     return parsed
 
@@ -505,19 +673,29 @@ def set_current_scenario(
 ) -> dict[str, Any]:
     """Publish ``scenario`` as the app-wide current company.
 
-    Writes a compact dict (name, description, source module, difficulty) to
+    Writes a compact dict (name, description, profile, source module,
+    difficulty and a fresh ``uid``) to
     ``st.session_state[CURRENT_SCENARIO_KEY]`` so the sidebar and other
     pages can show which company the student is currently exploring. Silent
     no-op when Streamlit is not available (e.g. under pytest without the
     runtime).
     """
+    profile = normalize_profile(scenario.get("foretag_profil"))
+    name = str(scenario.get("foretag_namn", "")).strip() or "Exempelföretag"
+    description = _description_from_scenario(scenario)
+    if profile and module == "investering":
+        # The investering text describes the project, not the company.
+        description = describe_profile(name, profile)
     info = {
-        "foretag_namn": str(scenario.get("foretag_namn", "")).strip()
-            or "Exempelföretag",
-        "beskrivning": _description_from_scenario(scenario),
+        "foretag_namn": name,
+        "beskrivning": description,
+        "profil": profile,
         "source_module": module,
         "source_label": _MODULE_LABELS.get(module, module),
         "difficulty": difficulty,
+        # A fresh id per published company: modules compare it with the
+        # id they last loaded to know when to follow a new company.
+        "uid": uuid.uuid4().hex,
     }
     try:
         import streamlit as st  # local import keeps module test-friendly

@@ -873,6 +873,40 @@ ol.eks-stepper > li.eks-stepper-item {
     line-height: 1.5;
     color: %(text_secondary)s;
 }
+.eks-company-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: %(text_secondary)s;
+    margin-bottom: 2px;
+}
+.eks-company-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px 20px;
+    margin: 10px 0 0;
+}
+.eks-company-facts div { min-width: 0; }
+.eks-company-facts dt {
+    font-size: 11px;
+    font-weight: 600;
+    color: %(text_secondary)s;
+    margin: 0;
+}
+.eks-company-facts dd {
+    font-size: 13px;
+    line-height: 1.45;
+    color: %(text_primary)s;
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+}
+.eks-company-project {
+    font-size: 13px;
+    line-height: 1.5;
+    color: %(text_secondary)s;
+    margin-top: 10px;
+}
 
 /* --- Statement table (utils.tables.statement_table) --- */
 .eks-statement-wrap {
@@ -1643,6 +1677,47 @@ def scenario_banner_html(
         '<div class="eks-company">'
         f'<div class="eks-company-name">{html.escape(name)}</div>'
         f"{meta_html}{desc_html}"
+        "</div>"
+    )
+
+
+def company_profile_html(name: str, profile: dict, project: str = "") -> str:
+    """The "Om företaget" card: who the company is, in five short facts.
+
+    ``profile`` is a normalized ``foretag_profil`` (see
+    ``utils.scenarios.normalize_profile``). ``project`` is the investment
+    being assessed, shown under the facts on the Investering page. Every
+    fragment comes from the scenario generator and is escaped.
+    """
+    from utils.formatting import format_number
+
+    size = t(
+        "Cirka {0} anställda, omsättning cirka {1} mkr per år",
+        profile["anstallda"],
+        format_number(profile["omsattning_mkr"], 1).replace(",0", ""),
+    )
+    facts = (
+        (t("Bransch"), t(profile["bransch"])),
+        (t("Säljer"), t(profile["erbjudande"])),
+        (t("Kunder"), t(profile["kunder"])),
+        (t("Storlek"), size),
+        (t("Kostnadsstruktur"), t(profile["kostnadsstruktur"])),
+    )
+    items = "".join(
+        f"<div><dt>{html.escape(label)}</dt><dd>{html.escape(value)}</dd></div>"
+        for label, value in facts
+    )
+    project_html = (
+        f'<div class="eks-company-project"><strong>{html.escape(t("Projekt"))}:</strong> '
+        f"{html.escape(project)}</div>"
+        if project else ""
+    )
+    return (
+        '<div class="eks-company-card">'
+        f'<div class="eks-company-eyebrow">{html.escape(t("Om företaget"))}</div>'
+        f'<div class="eks-company-name">{html.escape(name)}</div>'
+        f'<dl class="eks-company-facts">{items}</dl>'
+        f"{project_html}"
         "</div>"
     )
 

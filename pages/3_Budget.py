@@ -258,6 +258,10 @@ def _opening(post: str) -> float:
 
 
 if _bud_scenario is not None:
+    # The inputs keep their own widget state (inp_*), which wins over the
+    # bud_* values below. Dropping it lets every input show the new company.
+    for _widget_key in [k for k in st.session_state if str(k).startswith("inp_")]:
+        del st.session_state[_widget_key]
     intakter = _bud_scenario.get("intakter") or {}
     kostnader = _bud_scenario.get("kostnader") or {}
     balansposter = _bud_scenario.get("balansposter") or {}

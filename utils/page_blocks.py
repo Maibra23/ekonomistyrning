@@ -2,7 +2,8 @@
 
 Every module page has the same pieces of UI: a scenario row
 (difficulty, "Generera ett exempelföretag", optional reset and the
-cross-module adopt button), a results toolbar (export and reset), a Q&A
+"Om företaget" card; the current company follows the student into every
+module automatically), a results toolbar (export and reset), a Q&A
 chat about the current numbers, an Excel header naming the company and a
 share link with every input. Keeping them here means a fix lands on every
 page at once instead of in five copies.
@@ -49,9 +50,14 @@ from utils.llm import (
     verify_grounding,
 )
 from utils.prompts import QA_QUESTION_MAX_CHARS, build_qa_prompt
-from utils.scenario_continuity import render_adopt_button
-from utils.scenarios import generate_scenario, set_current_scenario
-from utils.ui import SCENARIO_DIFFICULTY_HELP, base_values_html, render_session_cap_card
+from utils.scenario_continuity import company_uid_key, pending_company
+from utils.scenarios import generate_scenario, normalize_profile, set_current_scenario
+from utils.ui import (
+    SCENARIO_DIFFICULTY_HELP,
+    base_values_html,
+    company_profile_html,
+    render_session_cap_card,
+)
 
 DIFFICULTY_OPTIONS = ("Lätt", "Medel", "Svår")
 DIFFICULTY_MAP = {"Lätt": "latt", "Medel": "medel", "Svår": "svar"}
@@ -69,6 +75,10 @@ OFFLINE_CHAT_CAPTION = (
 
 # Per-run hand-off from render_scenario_controls to render_scenario_info.
 _SCENARIO_BOX = threading.local()
+
+# Set when a scenario row followed the current company, so finish_scenario
+# does not publish it again as a new company.
+_FOLLOWED_KEY = "{}_followed_company"
 
 
 def scenario_header_lines(
@@ -95,12 +105,15 @@ def render_scenario_controls(
     *,
     reset_label: str | None = None,
 ) -> tuple[dict | None, str, bool]:
-    """Render the difficulty select, generate button and adopt button.
+    """Render the difficulty select and the generate button.
 
-    When the student generates a company (or adopts the current one from
-    another module) the scenario is generated here and returned together
-    with its difficulty code. The page then writes the numbers into its
-    own session keys and calls :func:`finish_scenario`.
+    When the student generates a company, or the app-wide current company
+    has not been loaded into this scenario row yet, the scenario is built
+    here and returned together with its difficulty code. The page then
+    writes the numbers into its own session keys and calls
+    :func:`finish_scenario`. Following the current company happens without
+    a click and without the LLM, so it is instant and free; the student's
+    later edits stay until a new company is generated.
 
     Returns ``(scenario or None, difficulty_code, reset_clicked)``.
     ``reset_clicked`` is always False when ``reset_label`` is None.
@@ -133,22 +146,21 @@ def render_scenario_controls(
                     t(reset_label), key=f"{prefix}_reset_defaults", width="stretch"
                 )
 
-        adopt = render_adopt_button(module, f"{prefix}_adopt_scenario")
-    if not (generate or adopt):
-        return None, DIFFICULTY_MAP[label], reset
-
-    if adopt:
-        code = adopt["difficulty"]
-        company: dict | None = {
-            "foretag_namn": adopt["foretag_namn"],
-            "beskrivning": adopt["beskrivning"],
-        }
-    else:
+    if generate:
         code = DIFFICULTY_MAP[label]
-        company = None
-    with st.spinner(t("Genererar exempelföretag...")):
-        scenario = generate_scenario(module, code, company=company)
-    return scenario, code, reset
+        with st.spinner(t("Genererar exempelföretag...")):
+            scenario = generate_scenario(module, code)
+        return scenario, code, reset
+
+    follow = None if reset else pending_company(prefix)
+    if follow is None:
+        return None, DIFFICULTY_MAP[label], reset
+    # Marked before the page applies the numbers, so a page that cannot
+    # use this scenario does not retry it on every run.
+    st.session_state[company_uid_key(prefix)] = follow["uid"]
+    st.session_state[_FOLLOWED_KEY.format(prefix)] = True
+    scenario = generate_scenario(module, follow["difficulty"], company=follow, use_llm=False)
+    return scenario, follow["difficulty"], reset
 
 
 def finish_scenario(
@@ -159,35 +171,51 @@ def finish_scenario(
     *,
     desc_key: str = "bransch_beskrivning",
 ) -> None:
-    """Store the company info, mark it as the app-wide company and rerun."""
+    """Store the company info and rerun.
+
+    A freshly generated company becomes the app-wide current company, which
+    every other module then follows. A followed company is already the
+    current one and is not published again.
+    """
     st.session_state[f"{prefix}_scenario_info"] = {
         "foretag_namn": scenario.get("foretag_namn", "Exempelföretag"),
         desc_key: scenario.get(desc_key, ""),
+        "foretag_profil": normalize_profile(scenario.get("foretag_profil")),
     }
-    set_current_scenario(module, scenario, difficulty_code)
+    if not st.session_state.pop(_FOLLOWED_KEY.format(prefix), False):
+        info = set_current_scenario(module, scenario, difficulty_code)
+        st.session_state[company_uid_key(prefix)] = info["uid"]
     st.rerun()
 
 
 def render_scenario_info(prefix: str, desc_key: str = "bransch_beskrivning") -> None:
-    """Show the generated company as a card, if there is one.
+    """Show the "Om företaget" card for the loaded company, if there is one.
 
     The card goes into the bordered box that :func:`render_scenario_controls`
     drew earlier in the same run, so the scenario row and the company read
-    as one context bar. Without that box it renders in place.
+    as one context bar. Without that box it renders in place. Companies
+    saved before profiles existed show their description only.
     """
     box = getattr(_SCENARIO_BOX, "boxes", {}).pop(prefix, None)
     info = st.session_state.get(f"{prefix}_scenario_info")
     if not info:
         return
-    name = html.escape(str(info.get("foretag_namn", "")))
-    desc = html.escape(t(str(info.get(desc_key, ""))))
+    name = str(info.get("foretag_namn", ""))
+    desc = t(str(info.get(desc_key, "")))
+    profile = normalize_profile(info.get("foretag_profil"))
     with box if box is not None else nullcontext():
-        st.html(
-            '<div class="eks-company-card">'
-            f'<div class="eks-company-name">{name}</div>'
-            + (f'<div class="eks-company-desc">{desc}</div>' if desc else "")
-            + "</div>"
-        )
+        if profile:
+            # For investering the description is the project, shown below
+            # the company facts; elsewhere the profile already says it all.
+            extra = desc if desc_key == "projekt_beskrivning" else ""
+            st.html(company_profile_html(name, profile, extra))
+        else:
+            st.html(
+                '<div class="eks-company-card">'
+                f'<div class="eks-company-name">{html.escape(name)}</div>'
+                + (f'<div class="eks-company-desc">{html.escape(desc)}</div>' if desc else "")
+                + "</div>"
+            )
 
 
 # ---------------------------------------------------------------------------
