@@ -237,59 +237,57 @@ with tab1:
         finish_scenario("sk", "standardkost", _sk_scenario, _sk_code)
     render_scenario_info("sk")
 
-    with st.form("sk_rorlig_form"):
-        col_v1, col_v2 = st.columns(2, gap="large")
-        with col_v1:
-            std_volym = st.number_input(
-                t("Standardvolym (styck)"),
-                min_value=0.0,
-                step=100.0,
-                format="%.0f",
-                key="std_volym",
-                help=t("Budgeterad produktionsvolym i antal enheter"),
-            )
-        with col_v2:
-            verk_volym = st.number_input(
-                t("Verklig volym (styck)"),
-                min_value=0.0,
-                step=100.0,
-                format="%.0f",
-                key="verk_volym",
-                help=t("Faktisk produktionsvolym i antal enheter"),
-            )
-        st.markdown(t("**Rörliga kostnadsslag**"))
-        items_df: pd.DataFrame = st.data_editor(
-            st.session_state["sk_items_df"],
-            num_rows="dynamic",
-            width="stretch",
-            hide_index=True,
-            key="sk_items_de",
-            column_config={
-                _C_NAME: st.column_config.TextColumn(
-                    t("Kostnadsslag"), required=True, help=t(_C_NAME)
-                ),
-                _C_UNIT: st.column_config.TextColumn(
-                    t("Enhet"), help=t("Insatsens enhet, t.ex. kg eller timmar"), width="small"
-                ),
-                _C_SP: st.column_config.NumberColumn(
-                    t("Std-pris (kr/enh)"), help=t(_C_SP),
-                    min_value=0.0, format="%.2f", width="small",
-                ),
-                _C_SF: st.column_config.NumberColumn(
-                    t("Std-förbr. (enh/st)"), help=t(_C_SF),
-                    min_value=0.0, format="%.3f", width="small",
-                ),
-                _C_VP: st.column_config.NumberColumn(
-                    t("Verkl. pris (kr/enh)"), help=t(_C_VP),
-                    min_value=0.0, format="%.2f", width="small",
-                ),
-                _C_VF: st.column_config.NumberColumn(
-                    t("Verkl. förbr. (enh/st)"), help=t(_C_VF),
-                    min_value=0.0, format="%.3f", width="small",
-                ),
-            },
+    col_v1, col_v2 = st.columns(2, gap="large")
+    with col_v1:
+        std_volym = st.number_input(
+            t("Standardvolym (styck)"),
+            min_value=0.0,
+            step=100.0,
+            format="%.0f",
+            key="std_volym",
+            help=t("Budgeterad produktionsvolym i antal enheter"),
         )
-        st.form_submit_button(t("Uppdatera värden"), type="primary")
+    with col_v2:
+        verk_volym = st.number_input(
+            t("Verklig volym (styck)"),
+            min_value=0.0,
+            step=100.0,
+            format="%.0f",
+            key="verk_volym",
+            help=t("Faktisk produktionsvolym i antal enheter"),
+        )
+    st.markdown(t("**Rörliga kostnadsslag**"))
+    items_df: pd.DataFrame = st.data_editor(
+        st.session_state["sk_items_df"],
+        num_rows="dynamic",
+        width="stretch",
+        hide_index=True,
+        key="sk_items_de",
+        column_config={
+            _C_NAME: st.column_config.TextColumn(
+                t("Kostnadsslag"), required=True, help=t(_C_NAME)
+            ),
+            _C_UNIT: st.column_config.TextColumn(
+                t("Enhet"), help=t("Insatsens enhet, t.ex. kg eller timmar"), width="small"
+            ),
+            _C_SP: st.column_config.NumberColumn(
+                t("Std-pris (kr/enh)"), help=t(_C_SP),
+                min_value=0.0, format="%.2f", width="small",
+            ),
+            _C_SF: st.column_config.NumberColumn(
+                t("Std-förbr. (enh/st)"), help=t(_C_SF),
+                min_value=0.0, format="%.3f", width="small",
+            ),
+            _C_VP: st.column_config.NumberColumn(
+                t("Verkl. pris (kr/enh)"), help=t(_C_VP),
+                min_value=0.0, format="%.2f", width="small",
+            ),
+            _C_VF: st.column_config.NumberColumn(
+                t("Verkl. förbr. (enh/st)"), help=t(_C_VF),
+                min_value=0.0, format="%.3f", width="small",
+            ),
+        },
+    )
 
     items: list[dict] = []
     for _, row in items_df.iterrows():
@@ -509,42 +507,40 @@ with tab2:
     col_fix_in, col_fix_res = st.columns([1, 2], gap="large")
 
     with col_fix_in:
-        with st.form("sk_fast_form"):
-            st.markdown(t("**Fasta omkostnader**"))
-            budget_belopp = st.number_input(
-                t("Budgeterat belopp (kr)"),
-                min_value=0.0,
-                step=10_000.0,
-                format="%.0f",
-                key="fast_budget",
-                help=t("Budgeterade fasta omkostnader för perioden"),
-            )
-            verkligt_belopp = st.number_input(
-                t("Verkligt belopp (kr)"),
-                min_value=0.0,
-                step=10_000.0,
-                format="%.0f",
-                key="fast_verkligt",
-                help=t("Verkliga fasta omkostnader för perioden"),
-            )
-            st.markdown(t("**Volym**"))
-            normal_volym = st.number_input(
-                t("Normalvolym (styck)"),
-                min_value=0.0,
-                step=100.0,
-                format="%.0f",
-                key="fast_normal_volym",
-                help=t("Den volym som omkostnadssatsen bygger på (budget / normalvolym = sats per styck)"),
-            )
-            fast_verklig_volym = st.number_input(
-                t("Verklig volym (styck)"),
-                min_value=0.0,
-                step=100.0,
-                format="%.0f",
-                key="fast_verklig_volym",
-                help=t("Faktisk produktionsvolym under perioden"),
-            )
-            st.form_submit_button(t("Uppdatera värden"), type="primary")
+        st.markdown(t("**Fasta omkostnader**"))
+        budget_belopp = st.number_input(
+            t("Budgeterat belopp (kr)"),
+            min_value=0.0,
+            step=10_000.0,
+            format="%.0f",
+            key="fast_budget",
+            help=t("Budgeterade fasta omkostnader för perioden"),
+        )
+        verkligt_belopp = st.number_input(
+            t("Verkligt belopp (kr)"),
+            min_value=0.0,
+            step=10_000.0,
+            format="%.0f",
+            key="fast_verkligt",
+            help=t("Verkliga fasta omkostnader för perioden"),
+        )
+        st.markdown(t("**Volym**"))
+        normal_volym = st.number_input(
+            t("Normalvolym (styck)"),
+            min_value=0.0,
+            step=100.0,
+            format="%.0f",
+            key="fast_normal_volym",
+            help=t("Den volym som omkostnadssatsen bygger på (budget / normalvolym = sats per styck)"),
+        )
+        fast_verklig_volym = st.number_input(
+            t("Verklig volym (styck)"),
+            min_value=0.0,
+            step=100.0,
+            format="%.0f",
+            key="fast_verklig_volym",
+            help=t("Faktisk produktionsvolym under perioden"),
+        )
 
     with col_fix_res:
         sk_fast_export_slot, _ = results_toolbar()

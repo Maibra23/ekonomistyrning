@@ -1688,32 +1688,6 @@ def _render_current_scenario_banner() -> None:
         st.rerun()
 
 
-def _render_llm_budget_meter() -> None:
-    """Show the remaining explanation budget for this session.
-
-    Surfaces ``get_session_calls_remaining()`` so the user sees the budget
-    shrink instead of walking into the cap unannounced.
-    Hidden when no LLM token is configured (offline mode has no budget).
-    """
-    try:
-        from utils.llm import (
-            SESSION_CALL_CAP,
-            get_session_calls_remaining,
-            is_llm_available,
-        )
-    except ImportError:  # pragma: no cover - defensive
-        return
-    if not is_llm_available():
-        return
-    remaining = get_session_calls_remaining()
-    st.html(
-        f'<span class="eks-sidebar-section-label">{t("FÖRKLARINGAR")}</span>'
-        '<div class="eks-meter">'
-        + t("Kvar denna session: {0}/{1}", remaining, SESSION_CALL_CAP)
-        + "</div>"
-    )
-
-
 def _render_language_switch() -> None:
     """Svenska / English switch for the interface.
 
@@ -1791,7 +1765,6 @@ def render_sidebar(active_page: str) -> None:
         _render_theme_switch()
 
         _render_current_scenario_banner()
-        _render_llm_budget_meter()
 
 
 def render_session_cap_card() -> None:

@@ -341,7 +341,7 @@ with tab_sj:
 
     sj_col_in, sj_col_res = st.columns([5, 7], gap="large")
 
-    with sj_col_in, st.form("kalkyl_sj_form"):
+    with sj_col_in:
         _fieldset_label(t("Direkta kostnader per styck"))
         dm = st.number_input(
             t("Direkt material (kr/styck)"),
@@ -384,7 +384,6 @@ with tab_sj:
             min_value=0.0, max_value=500.0, step=1.0, format="%.1f", key="sj_markup",
             help=t("Pålägg på självkostnaden för att få fram ett pris (prissättning med självkostnad + vinst)"),
         )
-        kalkyl_sj_form_submit = st.form_submit_button(t("Uppdatera värden"), type="primary")
 
     # Autosave current input values on every rerun (Streamlit rerun = keystroke commit)
     save_state(
@@ -582,7 +581,7 @@ with tab_bid:
 
     bid_col_in, bid_col_res = st.columns([5, 7], gap="large")
 
-    with bid_col_in, st.form("kalkyl_bid_form"):
+    with bid_col_in:
         pris = st.number_input(
             t("Försäljningspris (kr/styck)"),
             min_value=0.0, step=10.0, format="%.2f", key="bid_pris",
@@ -603,7 +602,6 @@ with tab_bid:
             min_value=1.0, step=500.0, format="%.0f", key="bid_units",
             help=t("Antal sålda/producerade enheter per period"),
         )
-        kalkyl_bid_form_submit = st.form_submit_button(t("Uppdatera värden"), type="primary")
 
     # Autosave current input values on every rerun
     save_state(
@@ -892,46 +890,44 @@ with tab_abc:
         )
     render_scenario_info("abc")
 
-    with st.form("kalkyl_abc_form"):
-        col_a, col_b = st.columns(2)
+    col_a, col_b = st.columns(2)
 
-        with col_a:
-            st.subheader(t("Aktiviteter"))
-            act_df: pd.DataFrame = st.data_editor(
-                st.session_state.abc_act_df,
-                num_rows="dynamic",
-                width="stretch",
-                key="abc_act_de",
-                column_config={
-                    "Aktivitet": st.column_config.TextColumn(t("Aktivitet"), required=True),
-                    "Total kostnad (kr)": st.column_config.NumberColumn(t("Total kostnad (kr)"), min_value=0.0),
-                    "Kostnadsdrivare": st.column_config.TextColumn(t("Kostnadsdrivare")),
-                    "Total drivvolym": st.column_config.NumberColumn(t("Total drivvolym"), min_value=0.01),
-                },
-            )
+    with col_a:
+        st.subheader(t("Aktiviteter"))
+        act_df: pd.DataFrame = st.data_editor(
+            st.session_state.abc_act_df,
+            num_rows="dynamic",
+            width="stretch",
+            key="abc_act_de",
+            column_config={
+                "Aktivitet": st.column_config.TextColumn(t("Aktivitet"), required=True),
+                "Total kostnad (kr)": st.column_config.NumberColumn(t("Total kostnad (kr)"), min_value=0.0),
+                "Kostnadsdrivare": st.column_config.TextColumn(t("Kostnadsdrivare")),
+                "Total drivvolym": st.column_config.NumberColumn(t("Total drivvolym"), min_value=0.01),
+            },
+        )
 
-        act_names_now = [
-            str(n) for n in act_df["Aktivitet"].tolist() if isinstance(n, str) and n.strip()
-        ] if "Aktivitet" in act_df.columns else []
+    act_names_now = [
+        str(n) for n in act_df["Aktivitet"].tolist() if isinstance(n, str) and n.strip()
+    ] if "Aktivitet" in act_df.columns else []
 
-        with col_b:
-            st.subheader(t("Produkter / tjänster"))
-            prod_df: pd.DataFrame = st.data_editor(
-                _align_products(st.session_state.abc_prod_df, act_names_now),
-                num_rows="dynamic",
-                width="stretch",
-                key="abc_prod_de",
-                column_config={
-                    "Produkt": st.column_config.TextColumn(t("Produkt"), required=True),
-                    "Direkt kostnad (kr)": st.column_config.NumberColumn(t("Direkt kostnad (kr)"), min_value=0.0),
-                    "Enheter": st.column_config.NumberColumn(t("Enheter"), min_value=0.01),
-                },
-            )
-            st.caption(
-                t("Varje aktivitet får automatiskt en kolumn här. Fyll i hur mycket "
-                "av kostnadsdrivaren varje produkt förbrukar.")
-            )
-        kalkyl_abc_form_submit = st.form_submit_button(t("Uppdatera värden"), type="primary")
+    with col_b:
+        st.subheader(t("Produkter / tjänster"))
+        prod_df: pd.DataFrame = st.data_editor(
+            _align_products(st.session_state.abc_prod_df, act_names_now),
+            num_rows="dynamic",
+            width="stretch",
+            key="abc_prod_de",
+            column_config={
+                "Produkt": st.column_config.TextColumn(t("Produkt"), required=True),
+                "Direkt kostnad (kr)": st.column_config.NumberColumn(t("Direkt kostnad (kr)"), min_value=0.0),
+                "Enheter": st.column_config.NumberColumn(t("Enheter"), min_value=0.01),
+            },
+        )
+        st.caption(
+            t("Varje aktivitet får automatiskt en kolumn här. Fyll i hur mycket "
+            "av kostnadsdrivaren varje produkt förbrukar.")
+        )
 
     # Autosave ABC tables as JSON serializable record lists
     save_state(

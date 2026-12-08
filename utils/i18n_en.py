@@ -74,8 +74,6 @@ EN: dict[str, str] = {
     "Uppdaterad {0}": "Updated {0}",
     "AKTUELLT FÖRETAG": "CURRENT COMPANY",
     "Rensa aktuellt företag": "Clear current company",
-    "FÖRKLARINGAR": "EXPLANATIONS",
-    "Kvar denna session: {0}/{1}": "Left this session: {0}/{1}",
     "Interaktiv övningsmiljö": "Interactive practice environment",
     "Ljust": "Light",
     "Mörkt": "Dark",

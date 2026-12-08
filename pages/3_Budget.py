@@ -309,102 +309,98 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
     col_in1, col_res1 = st.columns([1, 2], gap="large")
 
     with col_in1:
-        with st.form("bud_step1_form"):
-            st.markdown(t("**Intäkter**"))
-            forsaljning = st.number_input(
-                t("Försäljning (kr)"),
+        st.markdown(t("**Intäkter**"))
+        forsaljning = st.number_input(
+            t("Försäljning (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_forsaljning"]),
+            step=100_000.0,
+            format="%.0f",
+            key="inp_forsaljning",
+            help=t("Budgeterad total försäljning för perioden"),
+        )
+        st.session_state["bud_forsaljning"] = forsaljning
+
+        st.markdown(t("**Kostnader**"))
+        # Two-column grid keeps the submit button above the fold. A
+        # wrapping row (not st.columns) drops to one column when the
+        # input column is too narrow for two fields (1024 px viewports).
+        cost_row = st.container(horizontal=True, gap="small", key="eks_bud_costs")
+        cost_left, cost_right = cost_row.container(), cost_row.container()
+        with cost_left:
+            rorliga = st.number_input(
+                t("Rörliga kostnader (kr)"),
                 min_value=0.0,
-                value=float(st.session_state["bud_forsaljning"]),
+                value=float(st.session_state["bud_rorliga"]),
                 step=100_000.0,
                 format="%.0f",
-                key="inp_forsaljning",
-                help=t("Budgeterad total försäljning för perioden"),
+                key="inp_rorliga",
+                help=t("Rörliga kostnader (material, varor, etc.)"),
             )
-            st.session_state["bud_forsaljning"] = forsaljning
-
-            st.markdown(t("**Kostnader**"))
-            # Two-column grid keeps the submit button above the fold. A
-            # wrapping row (not st.columns) drops to one column when the
-            # input column is too narrow for two fields (1024 px viewports).
-            cost_row = st.container(horizontal=True, gap="small", key="eks_bud_costs")
-            cost_left, cost_right = cost_row.container(), cost_row.container()
-            with cost_left:
-                rorliga = st.number_input(
-                    t("Rörliga kostnader (kr)"),
-                    min_value=0.0,
-                    value=float(st.session_state["bud_rorliga"]),
-                    step=100_000.0,
-                    format="%.0f",
-                    key="inp_rorliga",
-                    help=t("Rörliga kostnader (material, varor, etc.)"),
-                )
-                st.session_state["bud_rorliga"] = rorliga
-                lokal = st.number_input(
-                    t("Lokalkostnader (kr)"),
-                    min_value=0.0,
-                    value=float(st.session_state["bud_lokal"]),
-                    step=50_000.0,
-                    format="%.0f",
-                    key="inp_lokal",
-                    help=t("Hyra, el, uppvärmning"),
-                )
-                st.session_state["bud_lokal"] = lokal
-                ovriga = st.number_input(
-                    t("Övriga kostnader (kr)"),
-                    min_value=0.0,
-                    value=float(st.session_state["bud_ovriga"]),
-                    step=50_000.0,
-                    format="%.0f",
-                    key="inp_ovriga",
-                    help=t("Övriga externa kostnader"),
-                )
-                st.session_state["bud_ovriga"] = ovriga
-            with cost_right:
-                personal = st.number_input(
-                    t("Personalkostnader (kr)"),
-                    min_value=0.0,
-                    value=float(st.session_state["bud_personal"]),
-                    step=100_000.0,
-                    format="%.0f",
-                    key="inp_personal",
-                    help=t("Löner, sociala avgifter, pensioner"),
-                )
-                st.session_state["bud_personal"] = personal
-                avskrivningar = st.number_input(
-                    t("Avskrivningar (kr)"),
-                    min_value=0.0,
-                    value=float(st.session_state["bud_avskrivningar"]),
-                    step=50_000.0,
-                    format="%.0f",
-                    key="inp_avskrivningar",
-                    help=t("Planmässiga avskrivningar på anläggningstillgångar"),
-                )
-                st.session_state["bud_avskrivningar"] = avskrivningar
-                finansiella = st.number_input(
-                    t("Finansiella kostnader (kr)"),
-                    min_value=0.0,
-                    value=float(st.session_state["bud_finansiella"]),
-                    step=10_000.0,
-                    format="%.0f",
-                    key="inp_finansiella",
-                    help=t("Räntor på lån och krediter"),
-                )
-                st.session_state["bud_finansiella"] = finansiella
-
-            skattesats = st.number_input(
-                t("Skattesats (%)"),
+            st.session_state["bud_rorliga"] = rorliga
+            lokal = st.number_input(
+                t("Lokalkostnader (kr)"),
                 min_value=0.0,
-                max_value=100.0,
-                value=float(st.session_state["bud_skattesats"]),
-                step=0.1,
-                format="%.1f",
-                key="inp_skattesats",
-                help=t("Bolagsskattesats (standard 20,6 %)"),
+                value=float(st.session_state["bud_lokal"]),
+                step=50_000.0,
+                format="%.0f",
+                key="inp_lokal",
+                help=t("Hyra, el, uppvärmning"),
             )
-            st.session_state["bud_skattesats"] = skattesats
-            bud_step1_form_submit = st.form_submit_button(
-                t("Uppdatera värden"), type="primary", width="stretch"
+            st.session_state["bud_lokal"] = lokal
+            ovriga = st.number_input(
+                t("Övriga kostnader (kr)"),
+                min_value=0.0,
+                value=float(st.session_state["bud_ovriga"]),
+                step=50_000.0,
+                format="%.0f",
+                key="inp_ovriga",
+                help=t("Övriga externa kostnader"),
             )
+            st.session_state["bud_ovriga"] = ovriga
+        with cost_right:
+            personal = st.number_input(
+                t("Personalkostnader (kr)"),
+                min_value=0.0,
+                value=float(st.session_state["bud_personal"]),
+                step=100_000.0,
+                format="%.0f",
+                key="inp_personal",
+                help=t("Löner, sociala avgifter, pensioner"),
+            )
+            st.session_state["bud_personal"] = personal
+            avskrivningar = st.number_input(
+                t("Avskrivningar (kr)"),
+                min_value=0.0,
+                value=float(st.session_state["bud_avskrivningar"]),
+                step=50_000.0,
+                format="%.0f",
+                key="inp_avskrivningar",
+                help=t("Planmässiga avskrivningar på anläggningstillgångar"),
+            )
+            st.session_state["bud_avskrivningar"] = avskrivningar
+            finansiella = st.number_input(
+                t("Finansiella kostnader (kr)"),
+                min_value=0.0,
+                value=float(st.session_state["bud_finansiella"]),
+                step=10_000.0,
+                format="%.0f",
+                key="inp_finansiella",
+                help=t("Räntor på lån och krediter"),
+            )
+            st.session_state["bud_finansiella"] = finansiella
+
+        skattesats = st.number_input(
+            t("Skattesats (%)"),
+            min_value=0.0,
+            max_value=100.0,
+            value=float(st.session_state["bud_skattesats"]),
+            step=0.1,
+            format="%.1f",
+            key="inp_skattesats",
+            help=t("Bolagsskattesats (standard 20,6 %)"),
+        )
+        st.session_state["bud_skattesats"] = skattesats
 
     with col_res1:
         # Build resultatbudget
@@ -512,80 +508,76 @@ with st.expander(t("Steg 2: Likviditetsbudget"), expanded=True):
     col_in2, col_res2 = st.columns([1, 2], gap="large")
 
     with col_in2:
-        with st.form("bud_step2_form"):
-            st.markdown(t("**Likvida medel**"))
-            opening_cash = st.number_input(
-                t("Likvida medel IB (kr)"),
-                min_value=0.0,
-                value=float(st.session_state["bud_opening_cash"]),
-                step=50_000.0,
-                format="%.0f",
-                key="inp_opening_cash",
-                help=t("Ingående balans för likvida medel"),
-            )
-            st.session_state["bud_opening_cash"] = opening_cash
+        st.markdown(t("**Likvida medel**"))
+        opening_cash = st.number_input(
+            t("Likvida medel IB (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_opening_cash"]),
+            step=50_000.0,
+            format="%.0f",
+            key="inp_opening_cash",
+            help=t("Ingående balans för likvida medel"),
+        )
+        st.session_state["bud_opening_cash"] = opening_cash
 
-            st.markdown(t("**Rörelsekapital (dagar)**"))
-            kf_dagar = st.number_input(
-                t("Kundfordringar (dagar)"),
-                min_value=0.0,
-                max_value=365.0,
-                value=float(st.session_state["bud_kf_dagar"]),
-                step=1.0,
-                format="%.0f",
-                key="inp_kf_dagar",
-                help=t("Genomsnittlig kredittid till kunder i dagar"),
-            )
-            st.session_state["bud_kf_dagar"] = kf_dagar
+        st.markdown(t("**Rörelsekapital (dagar)**"))
+        kf_dagar = st.number_input(
+            t("Kundfordringar (dagar)"),
+            min_value=0.0,
+            max_value=365.0,
+            value=float(st.session_state["bud_kf_dagar"]),
+            step=1.0,
+            format="%.0f",
+            key="inp_kf_dagar",
+            help=t("Genomsnittlig kredittid till kunder i dagar"),
+        )
+        st.session_state["bud_kf_dagar"] = kf_dagar
 
-            ls_dagar = st.number_input(
-                t("Leverantörsskulder (dagar)"),
-                min_value=0.0,
-                max_value=365.0,
-                value=float(st.session_state["bud_ls_dagar"]),
-                step=1.0,
-                format="%.0f",
-                key="inp_ls_dagar",
-                help=t("Genomsnittlig betaltid till leverantörer i dagar"),
-            )
-            st.session_state["bud_ls_dagar"] = ls_dagar
+        ls_dagar = st.number_input(
+            t("Leverantörsskulder (dagar)"),
+            min_value=0.0,
+            max_value=365.0,
+            value=float(st.session_state["bud_ls_dagar"]),
+            step=1.0,
+            format="%.0f",
+            key="inp_ls_dagar",
+            help=t("Genomsnittlig betaltid till leverantörer i dagar"),
+        )
+        st.session_state["bud_ls_dagar"] = ls_dagar
 
-            lager_dagar = st.number_input(
-                t("Lagertid (dagar)"),
-                min_value=0.0,
-                max_value=365.0,
-                value=float(st.session_state["bud_lager_dagar"]),
-                step=1.0,
-                format="%.0f",
-                key="inp_lager_dagar",
-                help=t("Genomsnittlig liggtid för lager i dagar"),
-            )
-            st.session_state["bud_lager_dagar"] = lager_dagar
+        lager_dagar = st.number_input(
+            t("Lagertid (dagar)"),
+            min_value=0.0,
+            max_value=365.0,
+            value=float(st.session_state["bud_lager_dagar"]),
+            step=1.0,
+            format="%.0f",
+            key="inp_lager_dagar",
+            help=t("Genomsnittlig liggtid för lager i dagar"),
+        )
+        st.session_state["bud_lager_dagar"] = lager_dagar
 
-            st.markdown(t("**Investeringar och finansiering**"))
-            investeringar_belopp = st.number_input(
-                t("Investeringar (kr)"),
-                min_value=0.0,
-                value=float(st.session_state["bud_investeringar"]),
-                step=50_000.0,
-                format="%.0f",
-                key="inp_investeringar",
-                help=t("Planerade investeringar i anläggningstillgångar (utflöde)"),
-            )
-            st.session_state["bud_investeringar"] = investeringar_belopp
+        st.markdown(t("**Investeringar och finansiering**"))
+        investeringar_belopp = st.number_input(
+            t("Investeringar (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_investeringar"]),
+            step=50_000.0,
+            format="%.0f",
+            key="inp_investeringar",
+            help=t("Planerade investeringar i anläggningstillgångar (utflöde)"),
+        )
+        st.session_state["bud_investeringar"] = investeringar_belopp
 
-            finansiering_belopp = st.number_input(
-                t("Finansiering (kr)"),
-                value=float(st.session_state["bud_finansiering"]),
-                step=50_000.0,
-                format="%.0f",
-                key="inp_finansiering",
-                help=t("Nettoupplåning av lån (positivt = inflöde, negativt = amortering)"),
-            )
-            st.session_state["bud_finansiering"] = finansiering_belopp
-            bud_step2_form_submit = st.form_submit_button(
-                t("Uppdatera värden"), type="primary", width="stretch"
-            )
+        finansiering_belopp = st.number_input(
+            t("Finansiering (kr)"),
+            value=float(st.session_state["bud_finansiering"]),
+            step=50_000.0,
+            format="%.0f",
+            key="inp_finansiering",
+            help=t("Nettoupplåning av lån (positivt = inflöde, negativt = amortering)"),
+        )
+        st.session_state["bud_finansiering"] = finansiering_belopp
 
     with col_res2:
         # Build likviditetsbudget
@@ -709,116 +701,112 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
     col_in3, col_res3 = st.columns([1, 2], gap="large")
 
     with col_in3:
-        with st.form("bud_step3_form"):
-            st.markdown(t("**Ingående balansposter - Tillgångar**"))
-            ob_anlaggning = st.number_input(
-                t("Anläggningstillgångar IB (kr)"),
-                min_value=0.0,
-                value=float(st.session_state["bud_ob_anlaggning"]),
-                step=100_000.0,
-                format="%.0f",
-                key="inp_ob_anlaggning",
-                help=t("Ingående balans för anläggningstillgångar"),
-            )
-            st.session_state["bud_ob_anlaggning"] = ob_anlaggning
+        st.markdown(t("**Ingående balansposter - Tillgångar**"))
+        ob_anlaggning = st.number_input(
+            t("Anläggningstillgångar IB (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_ob_anlaggning"]),
+            step=100_000.0,
+            format="%.0f",
+            key="inp_ob_anlaggning",
+            help=t("Ingående balans för anläggningstillgångar"),
+        )
+        st.session_state["bud_ob_anlaggning"] = ob_anlaggning
 
-            ob_lager = st.number_input(
-                t("Lager IB (kr)"),
-                min_value=0.0,
-                value=float(st.session_state["bud_ob_lager"]),
-                step=50_000.0,
-                format="%.0f",
-                key="inp_ob_lager",
-                help=t("Ingående balans för lager"),
-            )
-            st.session_state["bud_ob_lager"] = ob_lager
+        ob_lager = st.number_input(
+            t("Lager IB (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_ob_lager"]),
+            step=50_000.0,
+            format="%.0f",
+            key="inp_ob_lager",
+            help=t("Ingående balans för lager"),
+        )
+        st.session_state["bud_ob_lager"] = ob_lager
 
-            ob_kundfordringar = st.number_input(
-                t("Kundfordringar IB (kr)"),
-                min_value=0.0,
-                value=float(st.session_state["bud_ob_kundfordringar"]),
-                step=50_000.0,
-                format="%.0f",
-                key="inp_ob_kundfordringar",
-                help=t("Ingående balans för kundfordringar"),
-            )
-            st.session_state["bud_ob_kundfordringar"] = ob_kundfordringar
+        ob_kundfordringar = st.number_input(
+            t("Kundfordringar IB (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_ob_kundfordringar"]),
+            step=50_000.0,
+            format="%.0f",
+            key="inp_ob_kundfordringar",
+            help=t("Ingående balans för kundfordringar"),
+        )
+        st.session_state["bud_ob_kundfordringar"] = ob_kundfordringar
 
-            # Sync likvida medel IB from Step 2 opening cash to avoid mismatches
-            ob_likvida = float(st.session_state["bud_opening_cash"])
-            st.session_state["bud_ob_likvida"] = ob_likvida
-            # Streamlit ignores value= once a keyed widget exists, so the
-            # synced figures are written to the widget keys instead.
-            st.session_state["inp_ob_likvida"] = ob_likvida
-            st.number_input(
-                t("Likvida medel IB (kr)"),
-                format="%.0f",
-                key="inp_ob_likvida",
-                help=t("Synkroniserad från Steg 2 (Ingående likvida medel)"),
-                disabled=True,
-            )
-            st.caption(":material/link: " + t("Synkad från steg 2"))
+        # Sync likvida medel IB from Step 2 opening cash to avoid mismatches
+        ob_likvida = float(st.session_state["bud_opening_cash"])
+        st.session_state["bud_ob_likvida"] = ob_likvida
+        # Streamlit ignores value= once a keyed widget exists, so the
+        # synced figures are written to the widget keys instead.
+        st.session_state["inp_ob_likvida"] = ob_likvida
+        st.number_input(
+            t("Likvida medel IB (kr)"),
+            format="%.0f",
+            key="inp_ob_likvida",
+            help=t("Synkroniserad från Steg 2 (Ingående likvida medel)"),
+            disabled=True,
+        )
+        st.caption(":material/link: " + t("Synkad från steg 2"))
 
-            st.markdown(t("**Ingående balansposter - Skulder och EK**"))
-            ob_eget_kapital = st.number_input(
-                t("Eget kapital IB (kr)"),
-                min_value=0.0,
-                value=float(st.session_state["bud_ob_eget_kapital"]),
-                step=100_000.0,
-                format="%.0f",
-                key="inp_ob_eget_kapital",
-                help=t("Ingående balans för eget kapital"),
-            )
-            st.session_state["bud_ob_eget_kapital"] = ob_eget_kapital
+        st.markdown(t("**Ingående balansposter - Skulder och EK**"))
+        ob_eget_kapital = st.number_input(
+            t("Eget kapital IB (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_ob_eget_kapital"]),
+            step=100_000.0,
+            format="%.0f",
+            key="inp_ob_eget_kapital",
+            help=t("Ingående balans för eget kapital"),
+        )
+        st.session_state["bud_ob_eget_kapital"] = ob_eget_kapital
 
-            ob_langsiktiga = st.number_input(
-                t("Långsiktiga skulder IB (kr)"),
-                min_value=0.0,
-                value=float(st.session_state["bud_ob_langsiktiga"]),
-                step=100_000.0,
-                format="%.0f",
-                key="inp_ob_langsiktiga",
-                help=t("Ingående balans för långsiktiga skulder (banklån etc.)"),
-            )
-            st.session_state["bud_ob_langsiktiga"] = ob_langsiktiga
+        ob_langsiktiga = st.number_input(
+            t("Långsiktiga skulder IB (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_ob_langsiktiga"]),
+            step=100_000.0,
+            format="%.0f",
+            key="inp_ob_langsiktiga",
+            help=t("Ingående balans för långsiktiga skulder (banklån etc.)"),
+        )
+        st.session_state["bud_ob_langsiktiga"] = ob_langsiktiga
 
-            ob_leverantorsskulder = st.number_input(
-                t("Leverantörsskulder IB (kr)"),
-                min_value=0.0,
-                value=float(st.session_state["bud_ob_leverantorsskulder"]),
-                step=50_000.0,
-                format="%.0f",
-                key="inp_ob_leverantorsskulder",
-                help=t("Ingående balans för leverantörsskulder"),
-            )
-            st.session_state["bud_ob_leverantorsskulder"] = ob_leverantorsskulder
+        ob_leverantorsskulder = st.number_input(
+            t("Leverantörsskulder IB (kr)"),
+            min_value=0.0,
+            value=float(st.session_state["bud_ob_leverantorsskulder"]),
+            step=50_000.0,
+            format="%.0f",
+            key="inp_ob_leverantorsskulder",
+            help=t("Ingående balans för leverantörsskulder"),
+        )
+        st.session_state["bud_ob_leverantorsskulder"] = ob_leverantorsskulder
 
-            # Same figures as in steg 1 and 2, shown read-only: entering them
-            # twice was how a budget ended up unbalanced.
-            st.markdown(t("**Anläggningstillgångarnas förändring**"))
-            nyanskaffning = float(investeringar_belopp)
-            avskrivningar_balans = float(avskrivningar)
-            st.session_state["inp_nyanskaffning"] = nyanskaffning
-            st.session_state["inp_avskrivningar_balans"] = avskrivningar_balans
-            st.number_input(
-                t("Nyanskaffning (kr)"),
-                format="%.0f",
-                key="inp_nyanskaffning",
-                help=t("Synkroniserad från Steg 2 (Investeringar)"),
-                disabled=True,
-            )
-            st.caption(":material/link: " + t("Synkad från steg 2"))
-            st.number_input(
-                t("Avskrivningar (kr)"),
-                format="%.0f",
-                key="inp_avskrivningar_balans",
-                help=t("Synkroniserad från Steg 1 (Avskrivningar)"),
-                disabled=True,
-            )
-            st.caption(":material/link: " + t("Synkad från steg 1"))
-            bud_step3_form_submit = st.form_submit_button(
-                t("Uppdatera värden"), type="primary", width="stretch"
-            )
+        # Same figures as in steg 1 and 2, shown read-only: entering them
+        # twice was how a budget ended up unbalanced.
+        st.markdown(t("**Anläggningstillgångarnas förändring**"))
+        nyanskaffning = float(investeringar_belopp)
+        avskrivningar_balans = float(avskrivningar)
+        st.session_state["inp_nyanskaffning"] = nyanskaffning
+        st.session_state["inp_avskrivningar_balans"] = avskrivningar_balans
+        st.number_input(
+            t("Nyanskaffning (kr)"),
+            format="%.0f",
+            key="inp_nyanskaffning",
+            help=t("Synkroniserad från Steg 2 (Investeringar)"),
+            disabled=True,
+        )
+        st.caption(":material/link: " + t("Synkad från steg 2"))
+        st.number_input(
+            t("Avskrivningar (kr)"),
+            format="%.0f",
+            key="inp_avskrivningar_balans",
+            help=t("Synkroniserad från Steg 1 (Avskrivningar)"),
+            disabled=True,
+        )
+        st.caption(":material/link: " + t("Synkad från steg 1"))
 
     with col_res3:
         # Build balansbudget

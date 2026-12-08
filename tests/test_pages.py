@@ -155,7 +155,7 @@ def test_share_link_restores_inputs():
 def _submit_budget_step(at: AppTest, step: int, values: dict) -> None:
     for key, value in values.items():
         at.number_input(key=key).set_value(value)
-    at.button(key=f"FormSubmitter:bud_step{step}_form-Uppdatera värden").click().run()
+    at.run()
     assert not at.exception, [e.message for e in at.exception]
 
 
