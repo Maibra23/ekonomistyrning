@@ -9,17 +9,26 @@ everything up.
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.charts import CHART_CATEGORICAL, COLORS, apply_layout, show_chart
+from utils.charts import COLORS, apply_layout, show_chart
 from utils.explain import interpret_variances, steps_fixed_overhead, steps_variance
 from utils.export import table_range
-from utils.formatting import format_sek, format_signed_sek, variance_status
+from utils.formatting import (
+    display_minus,
+    format_number,
+    format_percent,
+    format_sek,
+    format_signed_sek,
+    variance_status,
+)
 from utils.i18n import t
 from utils.page_blocks import (
     cached_excel,
+    chart_switch,
     finish_scenario,
     render_qa_chat,
     render_scenario_controls,
@@ -36,6 +45,11 @@ from utils.prompts import (
     build_standardkost_interpretation_prompt,
 )
 from utils.standardkost import (
+    control_signals,
+    ewma_chart,
+    high_low_split,
+    individuals_chart,
+    ols_cost_split,
     variance_decomposition_rorlig,
     variance_fixed_overhead_volume,
     variance_summary,
@@ -92,6 +106,36 @@ _DEFAULTS = {
 }
 
 
+# Twelve months of overhead and activity for the regression tab: roughly
+# 180 000 kr fixed, 92 kr per machine hour and 1 500 kr per setup, with noise.
+_C_PER = "Period"
+_C_X1 = "Drivare 1"
+_C_X2 = "Drivare 2"
+_C_Y = "Omkostnader (kr)"
+_DEFAULT_OLS = pd.DataFrame({
+    _C_PER: ["Jan", "Feb", "Mar", "Apr", "Maj", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dec"],
+    _C_X1: [720.0, 650.0, 810.0, 880.0, 760.0, 690.0, 620.0, 700.0, 840.0, 930.0, 980.0, 790.0],
+    _C_X2: [12.0, 9.0, 14.0, 15.0, 11.0, 10.0, 8.0, 12.0, 16.0, 17.0, 20.0, 13.0],
+    _C_Y: [264_500.0, 254_300.0, 277_900.0, 284_200.0, 266_800.0, 258_900.0,
+           247_600.0, 262_100.0, 283_400.0, 291_700.0, 300_900.0, 271_200.0],
+})
+
+# Eighteen months of total variances for the control chart: random noise
+# for a year, then a creeping unfavourable shift.
+_C_VAR = "Avvikelse (kr)"
+_DEFAULT_SPC = pd.DataFrame({
+    _C_PER: [f"{m} {y}" for y, months in ((2025, ("jan", "feb", "mar", "apr", "maj", "jun",
+                                                   "jul", "aug", "sep", "okt", "nov", "dec")),
+                                          (2026, ("jan", "feb", "mar", "apr", "maj", "jun")))
+             for m in months],
+    _C_VAR: [2_100.0, -4_800.0, 3_500.0, -1_200.0, 5_600.0, -3_900.0, 800.0, -2_500.0,
+             4_200.0, -600.0, -5_200.0, 1_900.0, 3_800.0, 6_100.0, 7_900.0, 6_900.0,
+             9_800.0, 14_000.0],
+})
+_SPC_CHARTS = ("Individdiagram (Shewhart)", "EWMA")
+_SIGMAS = ("±2σ", "±3σ")
+
+
 def _items_df(records: list[dict]) -> pd.DataFrame:
     df = pd.DataFrame(records)
     for col in _ITEM_COLUMNS:
@@ -129,6 +173,108 @@ def _variance_card(label: str, value: float, *, size: str = "md") -> str:
     )
 
 
+def _usage_ring(standard: float, actual: float) -> go.Figure:
+    """Donut: actual cost as a share of standard cost.
+
+    Under standard the ring shows the used part and what is left; over
+    standard it shows the full standard and the overrun in red, and the
+    centre gives the percentage either way.
+    """
+    share = actual / standard if standard > 0 else 0.0
+    if actual <= standard:
+        values = [actual, standard - actual]
+        labels = [t("Verklig kostnad"), t("Kvar till standard")]
+        colors = [COLORS["primary"], COLORS["neutral_light"]]
+    else:
+        values = [standard, actual - standard]
+        labels = [t("Standardkostnad"), t("Över standard")]
+        colors = [COLORS["primary"], COLORS["danger"]]
+    fig = go.Figure(go.Pie(
+        values=values,
+        labels=labels,
+        hole=0.68,
+        sort=False,
+        direction="clockwise",
+        marker=dict(colors=colors),
+        textinfo="none",
+        hovertemplate="%{label}: %{value:,.0f} kr<extra></extra>",
+    ))
+    status = t("ofördelaktigt") if actual > standard else t("fördelaktigt") if actual < standard else ""
+    fig.add_annotation(
+        text=(
+            f"<b>{format_percent(share)}</b><br>{t('av standardkostnaden')}"
+            + (f"<br>{status}" if status else "")
+        ),
+        showarrow=False,
+        font=dict(size=16),
+    )
+    apply_layout(fig, title=t("Hur stor del av standardkostnaden har gått åt?"), height=380)
+    return fig
+
+
+def _diverging_variances(items: list[dict]) -> go.Figure:
+    """Horizontal bars, one per cost type and variance, largest first.
+
+    Unfavourable (positive) variances point right in red, favourable ones
+    left in green, so the biggest misses stand out.
+    """
+    rows = [
+        (f"{t(r['komponent'])} · {t(_COMPONENT_LABELS[c])}", float(r[c]))
+        for r in items for c in _COMPONENTS
+        if abs(float(r[c])) >= 0.5
+    ]
+    rows.sort(key=lambda row: abs(row[1]))
+    fig = go.Figure(go.Bar(
+        y=[label for label, _ in rows],
+        x=[value for _, value in rows],
+        orientation="h",
+        marker_color=[COLORS["danger"] if v > 0 else COLORS["success"] for _, v in rows],
+        text=[display_minus(format_signed_sek(v)) for _, v in rows],
+        textposition="outside",
+        hovertemplate="%{y}: %{x:,.0f} kr<extra></extra>",
+    ))
+    fig.add_vline(x=0, line_color=COLORS["neutral"], line_width=1)
+    apply_layout(
+        fig,
+        title=t("Avvikelser per post, störst överst (höger = ofördelaktigt)"),
+        height=max(260, 70 + 34 * len(rows)),
+        legend="none",
+    )
+    fig.update_yaxes(automargin=True)
+    # Room beyond the longest bar on each side, so the outside labels fit.
+    values = [v for _, v in rows] or [0.0]
+    lo, hi = min(0.0, *values), max(0.0, *values)
+    pad = 0.3 * ((hi - lo) or 1.0)
+    fig.update_xaxes(range=[lo - (pad if lo < 0 else 0), hi + (pad if hi > 0 else 0)])
+    fig.update_traces(cliponaxis=False)
+    return fig
+
+
+def _standard_vs_actual(items: list[dict]) -> go.Figure:
+    """Columns: standard and actual cost per cost type, largest first."""
+    ordered = sorted(items, key=lambda r: r["standard_kostnad"], reverse=True)
+    names = [t(r["komponent"]) for r in ordered]
+    fig = go.Figure([
+        go.Bar(
+            name=t("Standardkostnad"), x=names,
+            y=[r["standard_kostnad"] for r in ordered], marker_color=COLORS["neutral"],
+        ),
+        go.Bar(
+            name=t("Verklig kostnad"), x=names,
+            y=[r["verklig_kostnad"] for r in ordered],
+            marker_color=[
+                COLORS["danger"] if r["verklig_kostnad"] > r["standard_kostnad"] else COLORS["success"]
+                for r in ordered
+            ],
+            text=[display_minus(format_signed_sek(r["total"])) for r in ordered],
+            textposition="outside",
+        ),
+    ])
+    fig.update_layout(barmode="group")
+    apply_layout(fig, title=t("Standard mot verklig kostnad per kostnadsslag (kr)"), height=400)
+    return fig
+
+
 def _fo_label(value: float) -> str:
     """Short F/O marker for a table row total (positive = unfavourable)."""
     if value > 0:
@@ -155,11 +301,39 @@ for _k, _v in _DEFAULTS.items():
 if "sk_items_df" not in st.session_state:
     st.session_state["sk_items_df"] = _items_df(_DEFAULT_ITEMS)
 
+st.session_state.setdefault("sk_ols_df", _DEFAULT_OLS.copy())
+st.session_state.setdefault("sk_spc_df", _DEFAULT_SPC.copy())
+
+# The regression tab renders after the tabs whose inputs it can fill, so a
+# click there is parked here and applied on the next run, before those
+# widgets exist.
+_ols_apply = st.session_state.pop("_sk_apply_ols", None)
+if _ols_apply:
+    if "fast_budget" in _ols_apply:
+        st.session_state["fast_budget"] = float(_ols_apply["fast_budget"])
+    if "rate" in _ols_apply:
+        _items_now = st.session_state["sk_items_df"].copy()
+        _mask = _items_now[_C_NAME].astype(str).str.lower().str.contains("omkostnad")
+        if _mask.any():
+            _items_now.loc[_mask.idxmax(), _C_SP] = round(float(_ols_apply["rate"]), 2)
+        else:
+            _items_now = pd.concat([_items_now, _items_df([{
+                _C_NAME: "Rörliga omkostnader", _C_UNIT: "maskintimmar",
+                _C_SP: round(float(_ols_apply["rate"]), 2), _C_SF: 0.3,
+                _C_VP: round(float(_ols_apply["rate"]), 2), _C_VF: 0.3,
+            }])], ignore_index=True)
+        _set_items_base(_items_now)
+    st.session_state["_sk_apply_notice"] = _ols_apply.get("notice", "")
+
 if st.session_state.pop("_reset_sk", False):
     for _k, _v in _DEFAULTS.items():
         st.session_state[_k] = _v
     _set_items_base(_items_df(_DEFAULT_ITEMS))
     st.session_state.pop("sk_scenario_info", None)
+    st.session_state["sk_ols_df"] = _DEFAULT_OLS.copy()
+    st.session_state.pop("sk_ols_de", None)
+    st.session_state["sk_spc_df"] = _DEFAULT_SPC.copy()
+    st.session_state.pop("sk_spc_de", None)
 
 # ---------------------------------------------------------------------------
 # Page header
@@ -185,11 +359,17 @@ st.html(
     "</div>"
 )
 
-tab1, tab2, tab3 = st.tabs([
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
     t("Rörliga kostnader"),
     t("Fasta omkostnader"),
     t("Sammanställning"),
+    t("Fast eller rörlig? (regression)"),
+    t("Utreda eller inte? (styrdiagram)"),
 ])
+
+_notice = st.session_state.pop("_sk_apply_notice", "")
+if _notice:
+    st.success(t(_notice))
 
 # ===========================================================================
 # TAB 1 -- RÖRLIGA KOSTNADER
@@ -332,6 +512,7 @@ with tab1:
             *[_variance_card(t(_COMPONENT_LABELS[c]), totals[c]) for c in _COMPONENTS],
         ])
 
+        total_chart = chart_switch("sk_chart_total", ("Vattenfall", "Ring"))
         # Waterfall: standard cost -> the three components -> actual cost
         fig_waterfall = go.Figure(go.Waterfall(
             orientation="v",
@@ -355,24 +536,19 @@ with tab1:
             textfont=dict(size=11),
         ))
         apply_layout(fig_waterfall, title=t("Avvikelseanalys, alla rörliga kostnader (vattenfall)"), height=420)
+        if total_chart == "Ring":
+            fig_waterfall = _usage_ring(totals["standard_kostnad"], totals["verklig_kostnad"])
         show_chart(fig_waterfall)
 
         # Per item: which cost type drives which variance
         summary_df = variance_summary(items)
-        fig_items = go.Figure()
-        for i, comp in enumerate(_COMPONENTS):
-            fig_items.add_trace(go.Bar(
-                name=t(_COMPONENT_LABELS[comp]),
-                x=[t(k) for k in summary_df["komponent"]],
-                y=summary_df[comp],
-                marker_color=CHART_CATEGORICAL[i % 3],
-                text=[format_signed_sek(v) for v in summary_df[comp]],
-                textposition="outside",
-                textfont=dict(size=11),
-            ))
-        fig_items.add_hline(y=0, line_dash="dot", line_color=COLORS["neutral"], line_width=1)
-        fig_items.update_layout(barmode="group")
-        apply_layout(fig_items, title=t("Avvikelser per kostnadsslag (positivt = ofördelaktigt)"), height=400)
+        items_chart = chart_switch(
+            "sk_chart_items", ("Avvikelse per post", "Standard mot verkligt")
+        )
+        if items_chart == "Avvikelse per post":
+            fig_items = _diverging_variances(items)
+        else:
+            fig_items = _standard_vs_actual(items)
         show_chart(fig_items)
 
         fin_dataframe(
@@ -858,6 +1034,333 @@ with tab3:
         t("Positivt belopp = ofördelaktig avvikelse (högre kostnad än standard), "
         "negativt belopp = fördelaktig.")
     )
+
+# ===========================================================================
+# TAB 4 -- FAST ELLER RÖRLIG? (REGRESSION)
+# ===========================================================================
+
+with tab4:
+    st.markdown(
+        t("Innan omkostnadsavvikelser kan räknas ut behövs en uppdelning i en fast del "
+        "per period och en rörlig sats per enhet av en kostnadsdrivare. Regressionen "
+        "(minsta kvadratmetoden, OLS) anpassar linjen **omkostnader = a + b × drivare** "
+        "till alla perioder. **a** skattar de fasta omkostnaderna, **b** den rörliga "
+        "satsen och **R²** hur stor del av variationen drivaren förklarar.")
+    )
+    col_ols_in, col_ols_res = st.columns([2, 3], gap="large")
+    with col_ols_in:
+        x1_name = st.text_input(t("Kostnadsdrivare 1"), value=t("Maskintimmar"), key="sk_ols_x1_name")
+        use_x2 = st.checkbox(
+            t("Lägg till en andra kostnadsdrivare (multipel regression)"),
+            key="sk_ols_use_x2",
+            help=t("Används när omkostnaderna beror på mer än en sak, till exempel både maskintimmar och antal ställ."),
+        )
+        x2_name = (
+            st.text_input(t("Kostnadsdrivare 2"), value=t("Antal ställ"), key="sk_ols_x2_name")
+            if use_x2 else ""
+        )
+        _ols_cols = [_C_PER, _C_X1, *([_C_X2] if use_x2 else []), _C_Y]
+        ols_df: pd.DataFrame = st.data_editor(
+            st.session_state["sk_ols_df"][_ols_cols],
+            num_rows="dynamic",
+            width="stretch",
+            hide_index=True,
+            key="sk_ols_de",
+            column_config={
+                _C_PER: st.column_config.TextColumn(t("Period")),
+                _C_X1: st.column_config.NumberColumn(x1_name or t("Drivare 1"), min_value=0.0),
+                _C_X2: st.column_config.NumberColumn(x2_name or t("Drivare 2"), min_value=0.0),
+                _C_Y: st.column_config.NumberColumn(t("Omkostnader (kr)"), min_value=0.0, format="%.0f"),
+            },
+        )
+        st.caption(t("Fyll i en rad per period: drivarens volym och de totala omkostnaderna."))
+
+    _ols_clean = ols_df.dropna(subset=[c for c in _ols_cols if c != _C_PER])
+    _x_cols = [_C_X1, *([_C_X2] if use_x2 else [])]
+    with col_ols_res:
+        try:
+            ols = ols_cost_split(
+                _ols_clean[_x_cols].astype(float).values.tolist() if use_x2
+                else _ols_clean[_C_X1].astype(float).tolist(),
+                _ols_clean[_C_Y].astype(float).tolist(),
+            )
+            hl = high_low_split(_ols_clean[_C_X1].astype(float).tolist(), _ols_clean[_C_Y].astype(float).tolist())
+        except (ValueError, KeyError, TypeError, np.linalg.LinAlgError):
+            ols = hl = None
+            st.info(t("Regressionen behöver minst fyra perioder där drivaren varierar."))
+
+        if ols is not None:
+            _names = [x1_name or t("Drivare 1"), *([x2_name or t("Drivare 2")] if use_x2 else [])]
+            r2_tone = "positive" if ols["r2"] >= 0.8 else "caution" if ols["r2"] >= 0.5 else "negative"
+            render_kpi_row([
+                kpi_card(t("Fasta omkostnader per period (a)"), format_sek(ols["a"]), size="sm"),
+                *[
+                    kpi_card(
+                        t("Rörlig sats b ({0})", name.lower()), format_sek(b, decimals=2),
+                        delta=t("p-värde {0}", format_number(p, 3)), delta_direction="flat", size="sm",
+                    )
+                    for name, b, p in zip(_names, ols["b"], ols["p_b"], strict=True)
+                ],
+                kpi_card(
+                    t("Förklaringsgrad (R²)"), format_percent(ols["r2"]),
+                    status=t("Stark") if r2_tone == "positive" else t("Måttlig") if r2_tone == "caution" else t("Svag"),
+                    status_tone=r2_tone, size="sm",
+                ),
+            ])
+
+            ols_chart = chart_switch("sk_chart_ols", ("Spridningsdiagram", "Residualer"))
+            _y = _ols_clean[_C_Y].astype(float).tolist()
+            _periods = [str(v) for v in _ols_clean[_C_PER].fillna("").tolist()]
+            if ols_chart == "Spridningsdiagram" and not use_x2:
+                _x = _ols_clean[_C_X1].astype(float).tolist()
+                _xs = [min(_x), max(_x)]
+                fig_ols = go.Figure()
+                fig_ols.add_trace(go.Scatter(
+                    x=_x, y=_y, mode="markers", name=t("Perioder"), text=_periods,
+                    marker=dict(size=9, color=COLORS["primary"]),
+                    hovertemplate="%{text}: %{x:,.0f} → %{y:,.0f} kr<extra></extra>",
+                ))
+                fig_ols.add_trace(go.Scatter(
+                    x=_xs, y=[ols["a"] + ols["b"][0] * v for v in _xs], mode="lines",
+                    name=t("OLS-linje"), line=dict(color=COLORS["primary"], width=2),
+                ))
+                fig_ols.add_trace(go.Scatter(
+                    x=_xs, y=[hl["a"] + hl["b"] * v for v in _xs], mode="lines",
+                    name=t("High-low-linje"), line=dict(color=COLORS["warning"], width=2, dash="dash"),
+                ))
+                fig_ols.add_trace(go.Scatter(
+                    x=[_x[hl["low"]], _x[hl["high"]]], y=[_y[hl["low"]], _y[hl["high"]]],
+                    mode="markers", name=t("Punkter som high-low använder"),
+                    marker=dict(size=14, symbol="circle-open", color=COLORS["warning"], line=dict(width=2)),
+                ))
+                apply_layout(fig_ols, title=t("Omkostnader mot {0}", x1_name.lower() or t("drivare")), height=400, legend="inside")
+                fig_ols.update_xaxes(title_text=x1_name)
+                fig_ols.update_yaxes(title_text=t("Omkostnader (kr)"))
+            elif ols_chart == "Spridningsdiagram":
+                fig_ols = go.Figure()
+                fig_ols.add_trace(go.Scatter(
+                    x=ols["fitted"], y=_y, mode="markers", text=_periods, name=t("Perioder"),
+                    marker=dict(size=9, color=COLORS["primary"]),
+                    hovertemplate="%{text}: %{x:,.0f} → %{y:,.0f} kr<extra></extra>",
+                ))
+                _lim = [min(_y + ols["fitted"]), max(_y + ols["fitted"])]
+                fig_ols.add_trace(go.Scatter(
+                    x=_lim, y=_lim, mode="lines", name=t("Perfekt skattning"),
+                    line=dict(color=COLORS["neutral"], dash="dot"),
+                ))
+                apply_layout(fig_ols, title=t("Verkliga mot skattade omkostnader (kr)"), height=400, legend="inside")
+                fig_ols.update_xaxes(title_text=t("Skattat av regressionen (kr)"))
+                fig_ols.update_yaxes(title_text=t("Verkligt (kr)"))
+            else:
+                fig_ols = go.Figure(go.Bar(
+                    x=_periods, y=ols["residuals"],
+                    marker_color=[COLORS["danger"] if r > 0 else COLORS["success"] for r in ols["residuals"]],
+                    hovertemplate="%{x}: %{y:,.0f} kr<extra></extra>",
+                ))
+                fig_ols.add_hline(y=0, line_color=COLORS["neutral"], line_width=1)
+                apply_layout(fig_ols, title=t("Residualer: verkligt minus skattat per period (kr)"), height=360, legend="none")
+            show_chart(fig_ols)
+
+            fin_dataframe(
+                pd.DataFrame({
+                    "Metod": ["OLS (alla perioder)", "High-low (två perioder)"],
+                    "Fast del a (kr)": [ols["a"], hl["a"]],
+                    "Rörlig sats b (kr)": [ols["b"][0], hl["b"]],
+                }),
+                money=["Fast del a (kr)", "Rörlig sats b (kr)"],
+                money_decimals={"Rörlig sats b (kr)": 2},
+                text=["Metod"],
+            )
+            _diff = hl["b"] - ols["b"][0]
+            _r2_text = (
+                t("Drivaren förklarar {0} av variationen i omkostnaderna, så den är ett bra val.", format_percent(ols["r2"]))
+                if ols["r2"] >= 0.8 else
+                t("Drivaren förklarar bara {0} av variationen. Pröva en annan eller en andra kostnadsdrivare.", format_percent(ols["r2"]))
+            )
+            st.info(
+                _r2_text + " " + t(
+                    "High-low bygger bara på perioderna med lägst och högst aktivitet och ger "
+                    "en rörlig sats som skiljer {0} per enhet från OLS. OLS använder alla {1} "
+                    "perioder och är därför mindre känslig för en enskild ovanlig månad.",
+                    display_minus(format_signed_sek(_diff, decimals=2)), ols["n"],
+                )
+            )
+            with st.expander(t("Visa uträkningen")):
+                st.markdown(t(
+                    "**OLS** väljer a och b så att summan av de kvadrerade residualerna "
+                    "(verkligt minus skattat) blir så liten som möjligt.\n\n"
+                    "- a = {0}\n- b = {1} per enhet\n- R² = 1 − (summa kvadrerade residualer / "
+                    "total kvadratsumma) = {2}\n\n"
+                    "**High-low:** b = (högsta kostnad − lägsta kostnad) / (högsta aktivitet − "
+                    "lägsta aktivitet) = {3}, a = högsta kostnad − b × högsta aktivitet = {4}.",
+                    format_sek(ols["a"]), format_sek(ols["b"][0], decimals=2),
+                    format_percent(ols["r2"]), format_sek(hl["b"], decimals=2), format_sek(hl["a"]),
+                ))
+            b1, b2 = st.columns(2)
+            if b1.button(t("Använd a som budget för fasta omkostnader"), key="sk_ols_to_fast", width="stretch"):
+                st.session_state["_sk_apply_ols"] = {
+                    "fast_budget": round(ols["a"], -2),
+                    "notice": "De fasta omkostnaderna i fliken Fasta omkostnader bygger nu på regressionen.",
+                }
+                st.rerun()
+            if b2.button(t("Använd b som standardpris för rörliga omkostnader"), key="sk_ols_to_rate", width="stretch"):
+                st.session_state["_sk_apply_ols"] = {
+                    "rate": ols["b"][0],
+                    "notice": "Standardpriset för rörliga omkostnader i fliken Rörliga kostnader bygger nu på regressionen.",
+                }
+                st.rerun()
+
+# ===========================================================================
+# TAB 5 -- UTREDA ELLER INTE? (STYRDIAGRAM)
+# ===========================================================================
+
+with tab5:
+    st.markdown(
+        t("Varje månad har små avvikelser av ren slump. Ett styrdiagram behandlar "
+        "avvikelsen som en process: bara när den hamnar utanför styrgränserna, eller "
+        "när sju perioder i rad ligger på samma sida om mittlinjen, är det värt att "
+        "utreda. Mittlinjen är noll, den avvikelse en riktig standard ger i snitt.")
+    )
+    col_spc_in, col_spc_res = st.columns([2, 3], gap="large")
+    with col_spc_in:
+        _rorlig_now = st.session_state.get("sk_rorlig_result")
+        if _rorlig_now and st.button(
+            t("Lägg till periodens avvikelse ({0})", display_minus(format_signed_sek(_rorlig_now["total"]))),
+            key="sk_spc_add", width="stretch",
+            help=t("Lägger till den totala avvikelsen från fliken Rörliga kostnader som en ny period sist i serien."),
+        ):
+            _spc_now = st.session_state.get("sk_spc_df", _DEFAULT_SPC).copy()
+            _spc_now = pd.concat([_spc_now, pd.DataFrame({
+                _C_PER: [t("Period {0}", len(_spc_now) + 1)], _C_VAR: [float(_rorlig_now["total"])],
+            })], ignore_index=True)
+            st.session_state["sk_spc_df"] = _spc_now
+            st.session_state.pop("sk_spc_de", None)
+        spc_df: pd.DataFrame = st.data_editor(
+            st.session_state["sk_spc_df"],
+            num_rows="dynamic",
+            width="stretch",
+            hide_index=True,
+            key="sk_spc_de",
+            column_config={
+                _C_PER: st.column_config.TextColumn(t("Period")),
+                _C_VAR: st.column_config.NumberColumn(t("Avvikelse (kr)"), format="%.0f"),
+            },
+        )
+        spc_kind = chart_switch("sk_spc_kind", _SPC_CHARTS, label="Typ av styrdiagram")
+        sigma_choice = st.radio(
+            t("Styrgränser"), _SIGMAS, index=1, horizontal=True, key="sk_spc_sigma",
+            help=t("±2σ larmar oftare och hittar förändringar tidigare, men ger fler falsklarm. ±3σ är vanligast."),
+        )
+        _vals_all = [float(v) for v in spc_df[_C_VAR].dropna().tolist()]
+        baseline = st.number_input(
+            t("Basperiod (antal perioder)"),
+            min_value=2, max_value=max(2, len(_vals_all)), value=min(12, max(2, len(_vals_all))),
+            step=1, key="sk_spc_baseline",
+            help=t("Perioderna som spridningen (σ) skattas från. Välj en period då processen gick som normalt."),
+        )
+        lam = 0.2
+        if spc_kind == "EWMA":
+            lam = st.slider(
+                t("Vikt för senaste perioden (λ)"), 0.05, 0.5, 0.2, 0.05, key="sk_spc_lambda",
+                help=t("Lågt λ jämnar ut mer och fångar små, bestående förskjutningar."),
+            )
+
+    with col_spc_res:
+        _periods_spc = [str(v) for v in spc_df.dropna(subset=[_C_VAR])[_C_PER].fillna("").tolist()]
+        k_sigma = 2.0 if sigma_choice == "±2σ" else 3.0
+        if len(_vals_all) < 3:
+            st.info(t("Lägg in minst tre perioder för att rita styrdiagrammet."))
+        else:
+            if spc_kind == "EWMA":
+                chart = ewma_chart(_vals_all, baseline=int(baseline), k=k_sigma, lam=lam)
+            else:
+                chart = individuals_chart(_vals_all, baseline=int(baseline), k=k_sigma)
+            # Successive EWMA values depend on each other, so long runs on one
+            # side are expected there; the run rule only fits the X chart.
+            signals = control_signals(
+                chart, run=7 if spc_kind != "EWMA" else len(_vals_all) + 1
+            )
+            _unfav = [s for s in signals if s["side"] == "ofördelaktig"]
+            render_kpi_row([
+                kpi_card(
+                    t("Perioder att utreda"), str(len(signals)),
+                    variant="danger" if _unfav else ("warning" if signals else "success"),
+                    status=t("Inga larm") if not signals else t("Utred"),
+                    status_tone="positive" if not signals else "negative",
+                    size="sm",
+                ),
+                kpi_card(t("Standardavvikelse"), format_sek(chart["sigma"]), size="sm"),
+                kpi_card(t("Övre styrgräns"), format_sek(chart["ucl"][-1]), size="sm"),
+            ])
+            fig_spc = go.Figure()
+            if spc_kind == "EWMA":
+                fig_spc.add_trace(go.Scatter(
+                    x=_periods_spc, y=_vals_all, mode="markers", name=t("Avvikelse"),
+                    marker=dict(size=6, color=COLORS["neutral"]),
+                ))
+            fig_spc.add_trace(go.Scatter(
+                x=_periods_spc, y=chart["stat"], mode="lines+markers",
+                name=t("EWMA") if spc_kind == "EWMA" else t("Avvikelse"),
+                line=dict(color=COLORS["primary"], width=2),
+            ))
+            fig_spc.add_trace(go.Scatter(
+                x=_periods_spc, y=chart["ucl"], mode="lines", name=t("Styrgränser"),
+                line=dict(color=COLORS["danger"], dash="dash", width=1.5),
+            ))
+            fig_spc.add_trace(go.Scatter(
+                x=_periods_spc, y=chart["lcl"], mode="lines", showlegend=False,
+                line=dict(color=COLORS["danger"], dash="dash", width=1.5),
+            ))
+            fig_spc.add_hline(y=chart["center"], line_color=COLORS["neutral"], line_width=1)
+            if int(baseline) < len(_vals_all):
+                fig_spc.add_vline(
+                    x=int(baseline) - 0.5, line_dash="dot", line_color=COLORS["neutral"],
+                    annotation_text=t("Slut på basperiod"), annotation_position="top left",
+                )
+            if signals:
+                fig_spc.add_trace(go.Scatter(
+                    x=[_periods_spc[s["index"]] for s in signals],
+                    y=[chart["stat"][s["index"]] for s in signals],
+                    mode="markers", name=t("Utred"),
+                    marker=dict(size=15, symbol="x", color=COLORS["danger"], line=dict(width=1)),
+                ))
+            apply_layout(
+                fig_spc,
+                title=t("{0}: avvikelse per period (kr)", t(spc_kind)),
+                height=400,
+            )
+            show_chart(fig_spc)
+            if signals:
+                fin_dataframe(
+                    pd.DataFrame({
+                        "Period": [_periods_spc[s["index"]] for s in signals],
+                        "Avvikelse (kr)": [_vals_all[s["index"]] for s in signals],
+                        "Regel": [
+                            t("Utanför styrgränsen") if s["rule"] == "utanför"
+                            else t("Sju perioder i rad på samma sida") for s in signals
+                        ],
+                        "Riktning": [t(s["side"].capitalize()) for s in signals],
+                    }),
+                    money=["Avvikelse (kr)"],
+                    text=["Period", "Regel", "Riktning"],
+                )
+                st.warning(t(
+                    "Utred perioderna i tabellen. En avvikelse utanför gränserna är troligen inte "
+                    "slump, och en lång serie åt samma håll tyder på att något har ändrats, "
+                    "till exempel priser eller arbetssätt, eller att standarden behöver ses över."
+                ))
+            else:
+                st.success(t(
+                    "Alla avvikelser ligger inom styrgränserna och utan långa serier åt samma håll. "
+                    "De kan förklaras av slump, så ingen utredning behövs."
+                ))
+            st.caption(t(
+                "σ skattas från basperiodens glidande variationsvidd (σ ≈ genomsnittlig "
+                "skillnad mellan två perioder i rad / 1,128). EWMA väger ihop alla tidigare "
+                "perioder och reagerar därför på små förskjutningar som ett vanligt diagram missar. "
+                "Regeln om sju perioder i rad används bara i individdiagrammet, eftersom "
+                "EWMA-värden i rad hänger ihop."
+            ))
 
 # One share link for the whole page: the URL holds the inputs of every tab.
 # Rendered last (after every save_state) into the header's action slot.
