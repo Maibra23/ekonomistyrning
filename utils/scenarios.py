@@ -356,9 +356,9 @@ def normalize_profile(profile: Any) -> dict[str, Any] | None:
             return None
         out[key] = text
     try:
-        anstallda = int(round(float(profile.get("anstallda"))))
-        omsattning = float(profile.get("omsattning_mkr"))
-    except (TypeError, ValueError):
+        anstallda = int(round(float(profile["anstallda"])))
+        omsattning = float(profile["omsattning_mkr"])
+    except (KeyError, TypeError, ValueError):
         return None
     if anstallda < 1 or omsattning <= 0:
         return None
@@ -386,7 +386,7 @@ def scenario_revenue(module: str, scenario: dict[str, Any]) -> float | None:
     """Annual revenue in kronor implied by a module's numbers, if any."""
     try:
         if module == "budget":
-            return float((scenario.get("intakter") or {}).get("Försäljning"))
+            return float((scenario.get("intakter") or {})["Försäljning"])
         if module == "kalkyl_bidrag":
             return float(scenario["pris_per_styck"]) * float(scenario["volym"])
     except (KeyError, TypeError, ValueError):

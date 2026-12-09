@@ -175,7 +175,7 @@ def visual_chart(visual: Mapping[str, Any] | None) -> go.Figure | None:
     if not spec or spec.get("kind") not in _BUILDERS:
         return None
     fig = _BUILDERS[spec["kind"]](spec)
-    legend = "top" if spec["kind"] in ("stacked", "timeline", "breakeven") else "none"
-    apply_layout(fig, title=spec.get("title"), height=340, legend=legend)
+    multi_series = spec["kind"] in ("stacked", "timeline", "breakeven")
+    apply_layout(fig, title=spec.get("title"), height=340, legend="top" if multi_series else "none")
     return fig
 

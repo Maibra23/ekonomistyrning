@@ -478,4 +478,4 @@ def chart_switch(key: str, options: Sequence[str], *, label: str = "Diagram") ->
         key=key,
         format_func=t,
     )
-    return choice if choice in options else options[0]
+    return choice if isinstance(choice, str) and choice in options else options[0]
