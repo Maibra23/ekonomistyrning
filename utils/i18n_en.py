@@ -1420,4 +1420,5 @@ EN: dict[str, str] = {
     "Lägg till periodens avvikelse ({0})": "Add this period's variance ({0})",
     "Lägger till den totala avvikelsen från fliken Rörliga kostnader som en ny period sist i serien.": "Adds the total variance from the Variable costs tab as a new period at the end of the series.",
     "Rörlig sats b ({0})": "Variable rate b ({0})",
+    "**Så hänger talen ihop**": "**How the numbers connect**",
 }

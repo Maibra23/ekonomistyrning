@@ -945,6 +945,11 @@ ol.eks-stepper > li.eks-stepper-item {
     background: %(canvas)s;
 }
 .eks-chain-step { border-left-color: %(caution)s; }
+.eks-chain-unknown {
+    border-style: dashed;
+    border-left: 3px dashed %(primary)s;
+}
+.eks-chain-unknown .eks-chain-value { color: %(primary)s; }
 .eks-chain-total {
     border-left-color: %(primary)s;
     background: %(primary_subtle)s;

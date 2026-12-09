@@ -67,6 +67,26 @@ def _round_step(diff: str, easy: float, medium: float, hard: float) -> float:
     return {"latt": easy, "medel": medium, "svar": hard}.get(diff, medium)
 
 
+# Visual specs (rendered by utils.quiz_visuals). A chain box marked hidden is
+# a value the student works out: it shows "?" until the question is answered.
+def _box(label: str, value: str, kind: str = "input", hidden: bool = False) -> list:
+    return ["box", label, value, kind, hidden]
+
+
+def _op(symbol: str) -> list:
+    return ["op", symbol]
+
+
+def _ans(label: str, value: str, negative: bool = False) -> list:
+    """The box holding the answer: hidden, styled as a total."""
+    return _box(label, value, "negative" if negative else "total", hidden=True)
+
+
+def _mid(label: str, value: str) -> list:
+    """A hidden intermediate result."""
+    return _box(label, value, "step", hidden=True)
+
+
 # ---------------------------------------------------------------------------
 # Kalkyl
 # ---------------------------------------------------------------------------
@@ -147,7 +167,38 @@ def _kalkyl_sjalvkostnad(rng: random.Random, diff: str) -> dict[str, Any]:
                 "Vinstpålägget räknas på självkostnaden. Ett pålägg är inte samma sak som "
                 "en vinstmarginal, som räknas på priset."
             )
+    chain = [[
+        "Tillverkningskostnad per styck",
+        [_box("Direkt material", _kr(dm)), _op("+"), _mid(f"MO {_n(mo)} % av DM", _kr(mo_kr, 2)),
+         _op("+"), _box("Direkt lön", _kr(dl)), _op("+"), _mid(f"TO {_n(to)} % av DL", _kr(to_kr, 2)),
+         _op("="),
+         (_ans if diff == "latt" else _mid)("Tillverkningskostnad", _kr(tvk, 2))],
+    ]]
+    wf = [["DM", dm, "relative"], ["MO", mo_kr, "relative"], ["DL", dl, "relative"],
+          ["TO", to_kr, "relative"], ["Tillv.kost.", tvk, "total"]]
+    if diff != "latt":
+        chain.append([
+            "Självkostnad per styck",
+            [_mid("Tillverkningskostnad", _kr(tvk, 2)), _op("+"),
+             _mid(f"AO + FO {_n(ao + fo)} %", _kr(tvk * (ao + fo) / 100, 2)), _op("="),
+             (_ans if diff == "medel" else _mid)("Självkostnad", _kr(sk, 2))],
+        ])
+        wf += [["AO", tvk * ao / 100, "relative"], ["FO", tvk * fo / 100, "relative"],
+               ["Självkost.", sk, "total"]]
+    if diff == "svar":
+        chain.append([
+            "Pris per styck",
+            [_mid("Självkostnad", _kr(sk, 2)), _op("+"),
+             _mid(f"Vinstpålägg {_n(markup)} %", _kr(answer - sk, 2)), _op("="),
+             _ans("Pris", _kr(answer, 2))],
+        ])
+        wf += [["Vinst", answer - sk, "relative"], ["Pris", answer, "total"]]
+    visual = {"chain": chain, "chart": {
+        "kind": "waterfall", "palette": "cost", "steps": wf,
+        "title": "Så byggs kostnaden upp per styck (kr)",
+    }}
     return {
+        "visual": visual,
         "fraga": fraga,
         "scenario": f"{company} tillverkar en produkt och använder påläggsmetoden.",
         "given_data": given,
@@ -213,7 +264,35 @@ def _kalkyl_bidrag(rng: random.Random, diff: str) -> dict[str, Any]:
             "med förlust, uttryckt som andel av den budgeterade volymen."
         )
         enhet = "%"
+    chain = [["Täckningsbidrag per styck",
+              [_box("Pris", _kr(pris)), _op("−"), _box("Rörlig kostnad", _kr(rorlig)), _op("="),
+               _mid("TB per styck", _kr(tb))]]]
+    chart: dict[str, Any] = {
+        "kind": "breakeven", "pris": pris, "rorlig": rorlig, "fasta": fasta,
+        "title": "Intäkt och kostnad mot volym (kr)",
+    }
+    if diff == "latt":
+        chain.append(["Nollpunkt", [_box("Fasta kostnader", _kr(fasta)), _op("÷"),
+                                    _mid("TB per styck", _kr(tb)), _op("="),
+                                    _ans("Nollpunktsvolym", f"{_n(answer, 1)} st")]])
+    elif diff == "medel":
+        chain.append(["Volym för önskad vinst", [
+            _op("("), _box("Fasta kostnader", _kr(fasta)), _op("+"), _box("Önskad vinst", _kr(vinst)),
+            _op(")"), _op("÷"), _mid("TB per styck", _kr(tb)), _op("="),
+            _ans("Volym", f"{_n(answer, 1)} st")]])
+        chart.update(volym=answer, volym_label="Volym för önskad vinst")
+    else:
+        chain += [
+            ["Nollpunkt", [_box("Fasta kostnader", _kr(fasta)), _op("÷"), _mid("TB per styck", _kr(tb)),
+                           _op("="), _mid("Nollpunktsvolym", f"{_n(be, 1)} st")]],
+            ["Säkerhetsmarginal", [_op("("), _box("Budgeterad volym", f"{_n(volym)} st"), _op("−"),
+                                   _mid("Nollpunktsvolym", f"{_n(be, 1)} st"), _op(")"), _op("÷"),
+                                   _box("Budgeterad volym", f"{_n(volym)} st"), _op("="),
+                                   _ans("Säkerhetsmarginal", f"{_n(answer, 1)} %")]],
+        ]
+        chart.update(volym=volym, volym_label="Budgeterad volym")
     return {
+        "visual": {"chain": chain, "chart": chart},
         "fraga": fraga,
         "scenario": f"{company} säljer en produkt. Följande gäller för året.",
         "given_data": given,
@@ -296,7 +375,30 @@ def _kalkyl_abc(rng: random.Random, diff: str) -> dict[str, Any]:
             rate_st * use_st,  # only one activity
         ]
         decimals = 0
+    chain = [
+        ["Ställtid", [_box("Kostnad", _kr(cost_st)), _op("÷"), _box("Omställningar", _n(vol_st)),
+                      _op("="), _mid("Per omställning", _kr(rate_st, 2))]],
+        ["Kvalitetskontroll", [_box("Kostnad", _kr(cost_kk)), _op("÷"), _box("Kontroller", _n(vol_kk)),
+                               _op("="), _mid("Per kontroll", _kr(rate_kk, 2))]],
+        ["Omkostnader för Special", [
+            _mid(f"{_n(use_st)} omställningar", _kr(rate_st * use_st)), _op("+"),
+            _mid(f"{_n(use_kk)} kontroller", _kr(rate_kk * use_kk)), _op("="),
+            (_mid if diff == "svar" else _ans)("Omkostnader", _kr(overhead))]],
+    ]
+    labels = ["Ställtid", "Kvalitetskontroll"]
+    values = [rate_st * use_st, rate_kk * use_kk]
+    if diff == "svar":
+        chain.append(["Kostnad per styck", [
+            _op("("), _box("Direkt kostnad", _kr(direct)), _op("+"), _mid("Omkostnader", _kr(overhead)),
+            _op(")"), _op("÷"), _box("Enheter", _n(units)), _op("="), _ans("Per styck", _kr(per_unit, 2))]])
+        labels.append("Direkt kostnad")
+        values.append(direct)
     return {
+        "visual": {"chain": chain, "chart": {
+            "kind": "bars", "labels": labels, "values": values,
+            "tones": ["warning", "accent", "primary"][: len(values)],
+            "title": "Specials kostnader per aktivitet (kr)",
+        }},
         "fraga": fraga,
         "scenario": (
             f"{company} tillverkar två produkter, Standard och Special. Omkostnaderna "
@@ -368,7 +470,32 @@ def _inv_npv(rng: random.Random, diff: str) -> dict[str, Any]:
         npv(calc_flows, r, g) / (1 + r),  # discounted one period too many
         npv(flows, r, g) if rest else npv(calc_flows, r * 2, g),
     ]
+    if diff == "latt":
+        chain = [
+            ["Nuvärde av inbetalningarna", [
+                _box("Årligt överskott", _kr(flows[0])), _op("×"),
+                _box("Nuvärdesfaktor", _n(factor, 4)), _op("="),
+                _mid("Nuvärde", _kr(flows[0] * factor))]],
+            ["Nettonuvärde", [_mid("Nuvärde", _kr(flows[0] * factor)), _op("−"),
+                              _box("Grundinvestering", _kr(g)), _op("="),
+                              _ans("NPV", _kr(value), value < 0)]],
+        ]
+    else:
+        chain = [["Nettonuvärde", [
+            _mid(f"Summa nuvärden ({_n(rate)} %)", _kr(pv)), _op("−"),
+            _box("Grundinvestering", _kr(g)), _op("="), _ans("NPV", _kr(value), value < 0)]]]
+    pvs = [cf / (1 + r) ** t for t, cf in enumerate(calc_flows, 1)]
+    cum, cum_pv = -g, [-g]
+    for v in pvs:
+        cum += v
+        cum_pv.append(cum)
+    visual = {"chain": chain, "chart": {
+        "kind": "timeline", "years": list(range(years + 1)),
+        "flows": [-g, *calc_flows], "pv": [-g, *pvs], "cumulative": cum_pv,
+        "cumulative_label": "Ackumulerat nuvärde", "title": "Kassaflöden och nuvärden per år (kr)",
+    }}
     return {
+        "visual": visual,
         "fraga": f"Beräkna investeringens nettonuvärde (NPV) för {company}.",
         "scenario": f"{company} överväger att investera i ny utrustning.",
         "given_data": given,
@@ -438,7 +565,29 @@ def _inv_payback(rng: random.Random, diff: str) -> dict[str, Any]:
             "Vad är investeringens diskonterade återbetalningstid?"
             if rate else "Vad är investeringens återbetalningstid (pay-off-tid)?"
         )
+    if diff == "latt":
+        chain = [["Återbetalningstid", [_box("Grundinvestering", _kr(g)), _op("÷"),
+                                        _box("Årligt överskott", _kr(a)), _op("="),
+                                        _ans("Återbetalningstid", f"{_n(answer, 2)} år")]]]
+        shown = [a] * max(1, min(10, int(answer) + 2))
+    else:
+        chain = [["Återbetalningstid", [
+            _box("Grundinvestering", _kr(g)), _op("→"),
+            _mid("Ackumulerat" + (" diskonterat" if rate else "") + " överskott når "
+                 "grundinvesteringen", f"under år {int(answer) + 1}"),
+            _op("="), _ans("Återbetalningstid", f"{_n(answer, 2)} år")]]]
+        shown = used
+    cum, cum_list = -g, [-g]
+    for v in shown:
+        cum += v
+        cum_list.append(cum)
+    visual = {"chain": chain, "chart": {
+        "kind": "timeline", "years": list(range(len(shown) + 1)), "flows": [-g, *shown],
+        "cumulative": cum_list, "cumulative_label": "Ackumulerat" + (" diskonterat" if rate else ""),
+        "title": "När är investeringen återbetald? (kr)",
+    }}
     return {
+        "visual": visual,
         "fraga": fraga,
         "scenario": f"{company} bedömer en investering med återbetalningsmetoden.",
         "given_data": given,
@@ -463,7 +612,24 @@ def _inv_annuity(rng: random.Random, diff: str) -> dict[str, Any]:
     r = rate / 100
     value = annuity(g, r, years)
     factor = r / (1 - (1 + r) ** -years)
+    rest, interest, amort = g, [], []
+    for _ in range(years):
+        ranta = rest * r
+        interest.append(ranta)
+        amort.append(value - ranta)
+        rest -= value - ranta
+    visual = {
+        "chain": [["Annuitet", [_box("Grundinvestering", _kr(g)), _op("×"),
+                                _mid(f"Annuitetsfaktor ({_n(rate)} %, {years} år)", _n(factor, 6)),
+                                _op("="), _ans("Annuitet per år", _kr(value))]]],
+        "chart": {
+            "kind": "stacked", "labels": [f"År {y}" for y in range(1, years + 1)],
+            "series": [["Ränta", interest], ["Amortering", amort]],
+            "title": "Annuiteten delad i ränta och amortering (kr)",
+        },
+    }
     return {
+        "visual": visual,
         "fraga": "Vad blir investeringens årliga kapitalkostnad enligt annuitetsmetoden?",
         "scenario": f"{company} vill fördela en investering jämnt över livslängden.",
         "given_data": {
@@ -528,9 +694,40 @@ def _budget_resultat(rng: random.Random, diff: str) -> dict[str, Any]:
         steps.append(
             f"Årets resultat = {_kr(rr - costs['Finansiella kostnader'])} × (1 − 20,6 %) = {_kr(answer)}"
         )
+    other = sum(costs[k] for k in ("Personalkostnader", "Lokalkostnader", "Avskrivningar", "Övriga kostnader"))
+    brutto = sales - costs["Rörliga kostnader"]
+    chain = [
+        ["Bruttoresultat", [_box("Försäljning", _kr(sales)), _op("−"),
+                            _box("Rörliga kostnader", _kr(costs["Rörliga kostnader"])), _op("="),
+                            _mid("Bruttoresultat", _kr(brutto))]],
+        ["Rörelseresultat", [_mid("Bruttoresultat", _kr(brutto)), _op("−"),
+                             _box("Personal, lokal, avskrivningar, övrigt", _kr(other)), _op("="),
+                             (_ans if diff == "latt" else _mid)("Rörelseresultat", _kr(rr))]],
+    ]
+    wf = [["Försäljning", sales, "absolute"], ["Rörliga", -costs["Rörliga kostnader"], "relative"],
+          ["Personal", -costs["Personalkostnader"], "relative"], ["Lokal", -costs["Lokalkostnader"], "relative"],
+          ["Avskrivn.", -costs["Avskrivningar"], "relative"], ["Övrigt", -costs["Övriga kostnader"], "relative"],
+          ["Rörelseres.", rr, "total"]]
+    rfs = rr - costs["Finansiella kostnader"]
+    if diff != "latt":
+        chain.append(["Resultat före skatt", [
+            _mid("Rörelseresultat", _kr(rr)), _op("−"),
+            _box("Finansiella kostnader", _kr(costs["Finansiella kostnader"])), _op("="),
+            (_ans if diff == "medel" else _mid)("Resultat före skatt", _kr(rfs))]])
+        wf += [["Finansiella", -costs["Finansiella kostnader"], "relative"], ["Res. f. skatt", rfs, "total"]]
+    if diff == "svar":
+        chain.append(["Årets resultat", [_mid("Resultat före skatt", _kr(rfs)), _op("×"),
+                                         _box("1 − skatt", "79,4 %"), _op("="),
+                                         _ans("Årets resultat", _kr(answer), answer < 0)]])
+        wf += [["Skatt", answer - rfs, "relative"], ["Årets res.", answer, "total"]]
+    visual = {"chain": chain, "chart": {
+        "kind": "waterfall", "palette": "result", "steps": wf,
+        "title": "Från försäljning till resultat (kr)",
+    }}
     label = {"Rörelseresultat": "rörelseresultatet", "Resultat före skatt": "resultatet före skatt",
              "Årets resultat": "årets resultat (efter skatt)"}[key]
     return {
+        "visual": visual,
         "fraga": f"Beräkna {label} i {_genitive(company)} resultatbudget.",
         "scenario": f"{company} upprättar resultatbudget för nästa år.",
         "given_data": given,
@@ -558,6 +755,17 @@ def _budget_likviditet(rng: random.Random, diff: str) -> dict[str, Any]:
     if diff == "latt":
         answer = sales * days / 365
         return {
+            "visual": {
+                "chain": [["Kundfordringar", [
+                    _box("Försäljning per år", _kr(sales)), _op("×"),
+                    _box("Kredittid", f"{_n(days)} / 365 dagar"), _op("="),
+                    _ans("Kundfordringar", _kr(answer))]]],
+                "chart": {
+                    "kind": "bars", "labels": ["Försäljning per år", "Obetalt vid årets slut"],
+                    "values": [sales, answer], "tones": ["primary", "warning"],
+                    "title": "Försäljning och bundet kapital i kundfordringar (kr)",
+                },
+            },
             "fraga": "Hur stora blir kundfordringarna vid årets slut?",
             "scenario": f"{company} säljer jämnt över året på kredit.",
             "given_data": {"Försäljning (kr/år)": sales, "Kundkredittid (dagar)": days},
@@ -595,7 +803,22 @@ def _budget_likviditet(rng: random.Random, diff: str) -> dict[str, Any]:
         f"Investeringar och finansiering: −{_kr(inv)} + {_kr(fin)}",
         f"Förändring likvida medel = {_kr(answer)}",
     ]
+    tokens = [_box("Resultat", _kr(resultat)), _op("+"), _box("Avskrivningar", _kr(avskr)),
+              _op("−"), _box("Ökade kundfordringar", _kr(delta_kf))]
+    wf = [["Resultat", resultat, "relative"], ["Avskrivningar", avskr, "relative"],
+          ["Kundfordringar", -delta_kf, "relative"]]
+    if delta_ls:
+        tokens += [_op("+"), _box("Ökade leverantörsskulder", _kr(delta_ls))]
+        wf.append(["Leverantörsskulder", delta_ls, "relative"])
+    tokens += [_op("−"), _box("Investeringar", _kr(inv)), _op("+"), _box("Nyupplåning", _kr(fin)),
+               _op("="), _ans("Förändring likvida medel", _kr(answer), answer < 0)]
+    wf += [["Investeringar", -inv, "relative"], ["Nyupplåning", fin, "relative"],
+           ["Förändring", answer, "total"]]
     return {
+        "visual": {"chain": [["Förändring av likvida medel", tokens]], "chart": {
+            "kind": "waterfall", "palette": "result", "steps": wf,
+            "title": "Pengar in och ut under året (kr)",
+        }},
         "fraga": "Hur mycket förändras de likvida medlen under året?",
         "scenario": f"{company} upprättar likviditetsbudget med den indirekta metoden.",
         "given_data": given,
@@ -629,7 +852,24 @@ def _budget_soliditet(rng: random.Random, diff: str) -> dict[str, Any]:
             f"Genomsnittligt eget kapital = ({_kr(ek_ib)} + {_kr(ek)}) / 2 = {_kr((ek_ib + ek) / 2)}",
             f"Avkastning på eget kapital = {_kr(res)} / {_kr((ek_ib + ek) / 2)} = {_n(answer, 1)} %",
         ]
+        snitt = (ek_ib + ek) / 2
         return {
+            "visual": {
+                "chain": [
+                    ["Genomsnittligt eget kapital", [
+                        _op("("), _box("EK IB", _kr(ek_ib)), _op("+"), _box("EK UB", _kr(ek)), _op(")"), _op("÷"),
+                        _box("", "2"), _op("="), _mid("Genomsnitt", _kr(snitt))]],
+                    ["Avkastning på eget kapital", [
+                        _box("Årets resultat", _kr(res)), _op("÷"), _mid("Genomsnitt", _kr(snitt)),
+                        _op("="), _ans("Avkastning", f"{_n(answer, 1)} %")]],
+                ],
+                "chart": {
+                    "kind": "bars", "labels": ["EK IB", "EK UB", "Genomsnitt", "Årets resultat"],
+                    "values": [ek_ib, ek, snitt, res],
+                    "tones": ["accent", "accent", "primary", "positive"],
+                    "title": "Eget kapital och årets resultat (kr)",
+                },
+            },
             "fraga": "Vilken avkastning på eget kapital ger budgeten?",
             "scenario": f"{company} analyserar sin balansbudget.",
             "given_data": given,
@@ -641,7 +881,18 @@ def _budget_soliditet(rng: random.Random, diff: str) -> dict[str, Any]:
             "distractors": [res / ek * 100, res / ek_ib * 100, res / (ek_ib + ek) * 100],
         }
     answer = ek / tk * 100
+    visual = {
+        "chain": [["Soliditet", [_box("Eget kapital", _kr(ek)), _op("÷"),
+                                 _box("Summa tillgångar", _kr(tk)), _op("="),
+                                 _ans("Soliditet", f"{_n(answer, 1)} %")]]],
+        "chart": {
+            "kind": "stacked", "labels": ["Finansiering av tillgångarna"],
+            "series": [["Eget kapital", [ek]], ["Skulder", [tk - ek]]],
+            "title": "Hur tillgångarna är finansierade (kr)",
+        },
+    }
     return {
+        "visual": visual,
         "fraga": "Vilken soliditet har företaget enligt balansbudgeten?",
         "scenario": f"{company} analyserar sin balansbudget.",
         "given_data": given,
@@ -693,6 +944,48 @@ def _std_variances(rng: random.Random, diff: str) -> dict[str, Any]:
             f"effektivitet {_kr(res['effektivitetsavvikelse'])})",
         ],
     }[key]
+    neg = answer < 0
+    chain = {
+        "prisavvikelse": [
+            ["Prisskillnad per kg", [_box("Verkligt pris", _kr(vp, 2)), _op("−"),
+                                      _box("Standardpris", _kr(sp, 2)), _op("="),
+                                      _mid("Skillnad", _kr(vp - sp, 2))]],
+            ["Prisavvikelse", [_mid("Skillnad", _kr(vp - sp, 2)), _op("×"),
+                               _box("Verklig förbrukning", f"{_n(vf, 2)} kg/st"), _op("×"),
+                               _box("Verklig volym", f"{_n(vv)} st"), _op("="),
+                               _ans("Prisavvikelse", _kr(answer), neg)]],
+        ],
+        "effektivitetsavvikelse": [
+            ["Förbrukningsskillnad per styck", [_box("Verklig förbrukning", f"{_n(vf, 2)} kg"), _op("−"),
+                                                _box("Standardförbrukning", f"{_n(sf, 2)} kg"), _op("="),
+                                                _mid("Skillnad", f"{_n(vf - sf, 2)} kg")]],
+            ["Effektivitetsavvikelse", [_mid("Skillnad", f"{_n(vf - sf, 2)} kg"), _op("×"),
+                                        _box("Standardpris", _kr(sp, 2)), _op("×"),
+                                        _box("Verklig volym", f"{_n(vv)} st"), _op("="),
+                                        _ans("Effektivitetsavvikelse", _kr(answer), neg)]],
+        ],
+        "total": [
+            ["Standardkostnad", [_box("Standardvolym", f"{_n(sv)} st"), _op("×"),
+                                 _box("Standardpris", _kr(sp, 2)), _op("×"),
+                                 _box("Standardförbrukning", f"{_n(sf, 2)} kg"), _op("="),
+                                 _mid("Standardkostnad", _kr(res["standard_kostnad"]))]],
+            ["Verklig kostnad", [_box("Verklig volym", f"{_n(vv)} st"), _op("×"),
+                                 _box("Verkligt pris", _kr(vp, 2)), _op("×"),
+                                 _box("Verklig förbrukning", f"{_n(vf, 2)} kg"), _op("="),
+                                 _mid("Verklig kostnad", _kr(res["verklig_kostnad"]))]],
+            ["Total avvikelse", [_mid("Verklig kostnad", _kr(res["verklig_kostnad"])), _op("−"),
+                                 _mid("Standardkostnad", _kr(res["standard_kostnad"])), _op("="),
+                                 _ans("Total avvikelse", _kr(answer), neg)]],
+        ],
+    }[key]
+    visual = {"chain": chain, "chart": {
+        "kind": "waterfall", "palette": "variance", "title": "Från standardkostnad till verklig kostnad (kr)",
+        "steps": [["Standardkostnad", res["standard_kostnad"], "absolute"],
+                  ["Volym", res["volymavvikelse"], "relative"],
+                  ["Pris", res["prisavvikelse"], "relative"],
+                  ["Effektivitet", res["effektivitetsavvikelse"], "relative"],
+                  ["Verklig kostnad", res["verklig_kostnad"], "total"]],
+    }}
     label = {"prisavvikelse": "prisavvikelsen", "effektivitetsavvikelse": "effektivitetsavvikelsen",
              "total": "den totala kostnadsavvikelsen"}[key]
     distractors = {
@@ -706,6 +999,7 @@ def _std_variances(rng: random.Random, diff: str) -> dict[str, Any]:
             "avvikelsen är ofördelaktig, negativt om den är fördelaktig."
         ),
         "scenario": f"{company} följer upp materialkostnaden mot standard.",
+        "visual": visual,
         "given_data": given,
         "answer": answer,
         "decimals": 0,
@@ -729,7 +1023,27 @@ def _std_fixed(rng: random.Random, diff: str) -> dict[str, Any]:
     res = variance_fixed_overhead_volume(budget, verkligt, normal, actual)
     answer = res["volymavvikelse"]
     rate = res["satser_per_styck"]
+    visual = {
+        "chain": [
+            ["Sats per styck", [_box("Budgeterade fasta omkostnader", _kr(budget)), _op("÷"),
+                                _box("Normalvolym", f"{_n(normal)} st"), _op("="),
+                                _mid("Sats", _kr(rate, 2))]],
+            ["Fördelat på produkterna", [_mid("Sats", _kr(rate, 2)), _op("×"),
+                                         _box("Verklig volym", f"{_n(actual)} st"), _op("="),
+                                         _mid("Fördelat", _kr(res["absorberat"]))]],
+            ["Volymavvikelse", [_box("Budgeterat", _kr(budget)), _op("−"),
+                                _mid("Fördelat", _kr(res["absorberat"])), _op("="),
+                                _ans("Volymavvikelse", _kr(answer), answer < 0)]],
+        ],
+        "chart": {
+            "kind": "bars", "labels": ["Budgeterat", "Fördelat på produkterna", "Verkligt"],
+            "values": [budget, res["absorberat"], verkligt],
+            "tones": ["primary", "accent", "neutral"],
+            "title": "Fasta omkostnader: budget, fördelat och verkligt (kr)",
+        },
+    }
     return {
+        "visual": visual,
         "fraga": (
             "Beräkna volymavvikelsen (sysselsättningsavvikelsen) för de fasta "
             "omkostnaderna. Ange beloppet med tecken: positivt om ofördelaktig."
@@ -855,6 +1169,8 @@ def generate_question(
         "enhet": enhet,
         "_source": "generator",
     }
+    if data.get("visual"):
+        question["visual"] = data["visual"]
     if question_type == "flerval":
         wrong = _distinct_options(answer, [float(d) for d in data["distractors"]], rng)
         values = [answer, *wrong]
