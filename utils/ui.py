@@ -873,6 +873,121 @@ ol.eks-stepper > li.eks-stepper-item {
     line-height: 1.5;
     color: %(text_secondary)s;
 }
+.eks-company-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: %(text_secondary)s;
+    margin-bottom: 2px;
+}
+.eks-company-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px 20px;
+    margin: 10px 0 0;
+}
+.eks-company-facts div { min-width: 0; }
+.eks-company-facts dt {
+    font-size: 11px;
+    font-weight: 600;
+    color: %(text_secondary)s;
+    margin: 0;
+}
+.eks-company-facts dd {
+    font-size: 13px;
+    line-height: 1.45;
+    color: %(text_primary)s;
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+}
+/* --- Table with in-cell bars (utils.tables.bar_table_html) --- */
+.eks-bartable .tone-positive { color: %(positive)s; }
+.eks-bartable .tone-negative { color: %(negative)s; }
+.eks-bartable-barcol { width: 28%%; min-width: 96px; }
+.eks-bartable-bar {
+    display: block;
+    height: 7px;
+    border-radius: 2px;
+    margin: 2px 0;
+}
+.eks-bartable-ib { background: %(border_strong)s; }
+.eks-bartable-ub { background: %(primary)s; }
+
+/* --- Formula chain (utils.flows.chain_html) --- */
+.eks-chain {
+    font-family: %(font_ui)s;
+    margin: 4px 0 16px;
+}
+.eks-chain-row { margin-bottom: 12px; }
+.eks-chain-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: %(text_secondary)s;
+    margin-bottom: 6px;
+}
+.eks-chain-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 6px;
+}
+.eks-chain-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    max-width: 100%%;
+    padding: 6px 10px;
+    border: 1px solid %(border)s;
+    border-left: 3px solid %(border_strong)s;
+    border-radius: 4px;
+    background: %(canvas)s;
+}
+.eks-chain-step { border-left-color: %(caution)s; }
+.eks-chain-unknown {
+    border-style: dashed;
+    border-left: 3px dashed %(primary)s;
+}
+.eks-chain-unknown .eks-chain-value { color: %(primary)s; }
+.eks-chain-total {
+    border-left-color: %(primary)s;
+    background: %(primary_subtle)s;
+}
+.eks-chain-negative {
+    border-left-color: %(negative)s;
+    background: %(negative_subtle)s;
+}
+.eks-chain-label {
+    font-size: 11px;
+    line-height: 1.3;
+    color: %(text_secondary)s;
+    overflow-wrap: anywhere;
+}
+.eks-chain-value {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: %(text_primary)s;
+    white-space: nowrap;
+}
+.eks-chain-op {
+    align-self: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: %(text_secondary)s;
+    padding: 0 2px;
+}
+.eks-chain-caption {
+    font-size: 12px;
+    color: %(text_secondary)s;
+}
+.eks-company-project {
+    font-size: 13px;
+    line-height: 1.5;
+    color: %(text_secondary)s;
+    margin-top: 10px;
+}
 
 /* --- Statement table (utils.tables.statement_table) --- */
 .eks-statement-wrap {
@@ -1647,6 +1762,47 @@ def scenario_banner_html(
     )
 
 
+def company_profile_html(name: str, profile: dict, project: str = "") -> str:
+    """The "Om företaget" card: who the company is, in five short facts.
+
+    ``profile`` is a normalized ``foretag_profil`` (see
+    ``utils.scenarios.normalize_profile``). ``project`` is the investment
+    being assessed, shown under the facts on the Investering page. Every
+    fragment comes from the scenario generator and is escaped.
+    """
+    from utils.formatting import format_number
+
+    size = t(
+        "Cirka {0} anställda, omsättning cirka {1} mkr per år",
+        profile["anstallda"],
+        format_number(profile["omsattning_mkr"], 1).replace(",0", ""),
+    )
+    facts = (
+        (t("Bransch"), t(profile["bransch"])),
+        (t("Säljer"), t(profile["erbjudande"])),
+        (t("Kunder"), t(profile["kunder"])),
+        (t("Storlek"), size),
+        (t("Kostnadsstruktur"), t(profile["kostnadsstruktur"])),
+    )
+    items = "".join(
+        f"<div><dt>{html.escape(label)}</dt><dd>{html.escape(value)}</dd></div>"
+        for label, value in facts
+    )
+    project_html = (
+        f'<div class="eks-company-project"><strong>{html.escape(t("Projekt"))}:</strong> '
+        f"{html.escape(project)}</div>"
+        if project else ""
+    )
+    return (
+        '<div class="eks-company-card">'
+        f'<div class="eks-company-eyebrow">{html.escape(t("Om företaget"))}</div>'
+        f'<div class="eks-company-name">{html.escape(name)}</div>'
+        f'<dl class="eks-company-facts">{items}</dl>'
+        f"{project_html}"
+        "</div>"
+    )
+
+
 def _render_current_scenario_banner() -> None:
     """Render an app-wide banner with the most recently generated company.
 
@@ -1686,32 +1842,6 @@ def _render_current_scenario_banner() -> None:
     ):
         clear_current_scenario()
         st.rerun()
-
-
-def _render_llm_budget_meter() -> None:
-    """Show the remaining explanation budget for this session.
-
-    Surfaces ``get_session_calls_remaining()`` so the user sees the budget
-    shrink instead of walking into the cap unannounced.
-    Hidden when no LLM token is configured (offline mode has no budget).
-    """
-    try:
-        from utils.llm import (
-            SESSION_CALL_CAP,
-            get_session_calls_remaining,
-            is_llm_available,
-        )
-    except ImportError:  # pragma: no cover - defensive
-        return
-    if not is_llm_available():
-        return
-    remaining = get_session_calls_remaining()
-    st.html(
-        f'<span class="eks-sidebar-section-label">{t("FÖRKLARINGAR")}</span>'
-        '<div class="eks-meter">'
-        + t("Kvar denna session: {0}/{1}", remaining, SESSION_CALL_CAP)
-        + "</div>"
-    )
 
 
 def _render_language_switch() -> None:
@@ -1791,7 +1921,6 @@ def render_sidebar(active_page: str) -> None:
         _render_theme_switch()
 
         _render_current_scenario_banner()
-        _render_llm_budget_meter()
 
 
 def render_session_cap_card() -> None:

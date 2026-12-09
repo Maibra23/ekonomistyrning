@@ -361,87 +361,85 @@ with tab1:
     with col_in:
         st.markdown(t("**Investeringsparametrar**"))
 
-        with st.form("inv_basic_form"):
-            st.markdown(t("**Investering**"))
-            antal_ar = st.slider(
-                t("Antal år"),
-                min_value=1,
-                max_value=15,
-                key="inv_years",
-                help=t("Investeringens ekonomiska livslängd i år"),
-            )
+        st.markdown(t("**Investering**"))
+        antal_ar = st.slider(
+            t("Antal år"),
+            min_value=1,
+            max_value=15,
+            key="inv_years",
+            help=t("Investeringens ekonomiska livslängd i år"),
+        )
 
-            grundinvestering = st.number_input(
-                t("Grundinvestering (kr)"),
-                min_value=0.0,
-                step=10_000.0,
-                format="%.0f",
-                key="inv_initial",
-                help=t("Investeringens initialkostnad vid tidpunkt 0"),
-            )
+        grundinvestering = st.number_input(
+            t("Grundinvestering (kr)"),
+            min_value=0.0,
+            step=10_000.0,
+            format="%.0f",
+            key="inv_initial",
+            help=t("Investeringens initialkostnad vid tidpunkt 0"),
+        )
 
-            kalkylranta = st.slider(
-                t("Kalkylränta (%)"),
-                min_value=0,
-                max_value=30,
-                key="inv_rate",
-                help=t("Avkastningskrav; används för att diskontera framtida kassaflöden"),
-            )
+        kalkylranta = st.slider(
+            t("Kalkylränta (%)"),
+            min_value=0,
+            max_value=30,
+            key="inv_rate",
+            help=t("Avkastningskrav; används för att diskontera framtida kassaflöden"),
+        )
 
-            # Fit the table to the horizon but keep what the student typed:
-            # extra years are cut, new years repeat the last value. The
-            # slider's new value is already in session state when the run
-            # starts, so compare with the table itself.
-            if len(st.session_state["inv_cf_df"]) != antal_ar:
-                _old = st.session_state["inv_cf_df"]["Kassaflöde (kr)"].tolist()
-                st.session_state["inv_cf_df"] = pd.DataFrame({
-                    "År": list(range(1, antal_ar + 1)),
-                    "Kassaflöde (kr)": resize_cash_flows(_old, antal_ar, _DEFAULT_CF),
-                })
-                st.session_state.pop("cf_editor_tab1", None)
+        # Fit the table to the horizon but keep what the student typed:
+        # extra years are cut, new years repeat the last value. The
+        # slider's new value is already in session state when the run
+        # starts, so compare with the table itself.
+        if len(st.session_state["inv_cf_df"]) != antal_ar:
+            _old = st.session_state["inv_cf_df"]["Kassaflöde (kr)"].tolist()
+            st.session_state["inv_cf_df"] = pd.DataFrame({
+                "År": list(range(1, antal_ar + 1)),
+                "Kassaflöde (kr)": resize_cash_flows(_old, antal_ar, _DEFAULT_CF),
+            })
+            st.session_state.pop("cf_editor_tab1", None)
 
-            st.markdown(t("**Kassaflöden per år**"))
-            cf_df = st.data_editor(
-                st.session_state["inv_cf_df"],
-                width="stretch",
-                hide_index=True,
-                num_rows="fixed",
-                key="cf_editor_tab1",
-                column_config={
-                    # A narrow fixed year column leaves the cash-flow values
-                    # room in the one-third input column (1024 px viewports).
-                    "År": st.column_config.NumberColumn(t("År"), disabled=True, width=48),
-                    "Kassaflöde (kr)": st.column_config.NumberColumn(
-                        t("Kassaflöde (kr)"),
-                        width=100,
-                        format="%.0f",
-                        help=t("Nettokassaflöde (inbetalningsöverskott) för respektive år"),
-                    ),
-                },
-            )
-            st.session_state["inv_cf_df"] = cf_df
-
-            st.markdown(t("**Restvärde och rörelsekapital**"))
-            restvarde = st.number_input(
-                t("Restvärde (kr)"),
-                min_value=0.0,
-                step=10_000.0,
-                format="%.0f",
-                key="inv_restvarde",
-                help=t("Vad utrustningen kan säljas för när kalkylperioden är slut. Räknas som en inbetalning sista året."),
-            )
-            rorelsekapital = st.number_input(
-                t("Rörelsekapital (kr)"),
-                min_value=0.0,
-                step=10_000.0,
-                format="%.0f",
-                key="inv_rorelsekapital",
-                help=(
-                    t("Kapital som binds i lager och kundfordringar när investeringen "
-                    "startar. Betalas ut år 0 och frigörs (kommer tillbaka) sista året.")
+        st.markdown(t("**Kassaflöden per år**"))
+        cf_df = st.data_editor(
+            st.session_state["inv_cf_df"],
+            width="stretch",
+            hide_index=True,
+            num_rows="fixed",
+            key="cf_editor_tab1",
+            column_config={
+                # A narrow fixed year column leaves the cash-flow values
+                # room in the one-third input column (1024 px viewports).
+                "År": st.column_config.NumberColumn(t("År"), disabled=True, width=48),
+                "Kassaflöde (kr)": st.column_config.NumberColumn(
+                    t("Kassaflöde (kr)"),
+                    width=100,
+                    format="%.0f",
+                    help=t("Nettokassaflöde (inbetalningsöverskott) för respektive år"),
                 ),
-            )
-            inv_basic_form_submit = st.form_submit_button(t("Uppdatera värden"), type="primary")
+            },
+        )
+        st.session_state["inv_cf_df"] = cf_df
+
+        st.markdown(t("**Restvärde och rörelsekapital**"))
+        restvarde = st.number_input(
+            t("Restvärde (kr)"),
+            min_value=0.0,
+            step=10_000.0,
+            format="%.0f",
+            key="inv_restvarde",
+            help=t("Vad utrustningen kan säljas för när kalkylperioden är slut. Räknas som en inbetalning sista året."),
+        )
+        rorelsekapital = st.number_input(
+            t("Rörelsekapital (kr)"),
+            min_value=0.0,
+            step=10_000.0,
+            format="%.0f",
+            key="inv_rorelsekapital",
+            help=(
+                t("Kapital som binds i lager och kundfordringar när investeringen "
+                "startar. Betalas ut år 0 och frigörs (kommer tillbaka) sista året.")
+            ),
+        )
 
         # Autosave Tab 1 inputs
         save_state(
@@ -805,34 +803,32 @@ with tab2:
 
     with col_sa_in:
         _sa_param_opts = ["cash_flows", "discount_rate", "initial_investment"]
-        with st.form("inv_sens_form"):
-            sa_param = st.selectbox(
-                t("Parameter att variera"),
-                options=_sa_param_opts,
-                format_func=lambda x: t({
-                    "cash_flows": "Kassaflöden",
-                    "discount_rate": "Kalkylränta",
-                    "initial_investment": "Grundinvestering",
-                }[x]),
-                help=t("Välj vilken parameter som skall varieras med alla andra fasta"),
-                key="sa_param",
-            )
+        sa_param = st.selectbox(
+            t("Parameter att variera"),
+            options=_sa_param_opts,
+            format_func=lambda x: t({
+                "cash_flows": "Kassaflöden",
+                "discount_rate": "Kalkylränta",
+                "initial_investment": "Grundinvestering",
+            }[x]),
+            help=t("Välj vilken parameter som skall varieras med alla andra fasta"),
+            key="sa_param",
+        )
 
-            sa_min = st.slider(
-                t("Lägsta variation (%)"),
-                min_value=-50,
-                max_value=0,
-                help=t("Nedre gräns för parametervariation"),
-                key="sa_min",
-            )
-            sa_max = st.slider(
-                t("Högsta variation (%)"),
-                min_value=0,
-                max_value=100,
-                help=t("Övre gräns för parametervariation"),
-                key="sa_max",
-            )
-            inv_sens_form_submit = st.form_submit_button(t("Uppdatera värden"), type="primary")
+        sa_min = st.slider(
+            t("Lägsta variation (%)"),
+            min_value=-50,
+            max_value=0,
+            help=t("Nedre gräns för parametervariation"),
+            key="sa_min",
+        )
+        sa_max = st.slider(
+            t("Högsta variation (%)"),
+            min_value=0,
+            max_value=100,
+            help=t("Övre gräns för parametervariation"),
+            key="sa_max",
+        )
 
         # Autosave sensitivity inputs
         save_state(
@@ -1077,43 +1073,41 @@ with tab3:
             hide_index=True,
         )
         it_cf_df = st.session_state["inv_cf_df"]
-        with st.form("inv_inflation_form"):
-            real_rate_pct = st.number_input(
-                t("Real kalkylränta (%)"),
-                min_value=0.0,
-                max_value=50.0,
-                step=0.5,
-                format="%.1f",
-                help=t("Avkastningskrav exklusive inflation (real kalkylränta)"),
-                key="it_real_rate_pct",
-            )
-            inflation_pct = st.number_input(
-                t("Inflationstakt (%)"),
-                min_value=0.0,
-                max_value=30.0,
-                step=0.5,
-                format="%.1f",
-                help=t("Förväntad genomsnittlig KPI-inflation per år"),
-                key="it_inflation_pct",
-            )
-            tax_pct = st.number_input(
-                t("Bolagsskattesats (%)"),
-                min_value=0.0,
-                max_value=50.0,
-                step=0.1,
-                format="%.1f",
-                help=t("Aktuell svensk bolagsskattesats (20,6 %)"),
-                key="it_tax_pct",
-            )
-            depreciation = st.number_input(
-                t("Skattemässig avskrivning per år (kr)"),
-                min_value=0.0,
-                step=10_000.0,
-                format="%.0f",
-                help=t("Avskrivning som dras av från skattepliktig inkomst (rak avskrivning)"),
-                key="it_depreciation",
-            )
-            inv_inflation_form_submit = st.form_submit_button(t("Uppdatera värden"), type="primary")
+        real_rate_pct = st.number_input(
+            t("Real kalkylränta (%)"),
+            min_value=0.0,
+            max_value=50.0,
+            step=0.5,
+            format="%.1f",
+            help=t("Avkastningskrav exklusive inflation (real kalkylränta)"),
+            key="it_real_rate_pct",
+        )
+        inflation_pct = st.number_input(
+            t("Inflationstakt (%)"),
+            min_value=0.0,
+            max_value=30.0,
+            step=0.5,
+            format="%.1f",
+            help=t("Förväntad genomsnittlig KPI-inflation per år"),
+            key="it_inflation_pct",
+        )
+        tax_pct = st.number_input(
+            t("Bolagsskattesats (%)"),
+            min_value=0.0,
+            max_value=50.0,
+            step=0.1,
+            format="%.1f",
+            help=t("Aktuell svensk bolagsskattesats (20,6 %)"),
+            key="it_tax_pct",
+        )
+        depreciation = st.number_input(
+            t("Skattemässig avskrivning per år (kr)"),
+            min_value=0.0,
+            step=10_000.0,
+            format="%.0f",
+            help=t("Avskrivning som dras av från skattepliktig inkomst (rak avskrivning)"),
+            key="it_depreciation",
+        )
 
         # Autosave inflation tab inputs (parameter values only)
         save_state(
@@ -1706,46 +1700,44 @@ with tab5:
         # same undiscounted total.
         st.session_state["cmp_a_cf"] = float(sum(_eff_flows) / max(len(_eff_flows), 1))
 
-    with st.form("inv_cmp_form"):
-        cmp_rate = st.number_input(
-            t("Gemensam kalkylränta (%)"),
-            min_value=0.0,
-            max_value=50.0,
-            step=0.5,
-            format="%.1f",
-            key="cmp_rate",
-            help=t("Samma kalkylränta används för båda alternativen"),
+    cmp_rate = st.number_input(
+        t("Gemensam kalkylränta (%)"),
+        min_value=0.0,
+        max_value=50.0,
+        step=0.5,
+        format="%.1f",
+        key="cmp_rate",
+        help=t("Samma kalkylränta används för båda alternativen"),
+    )
+    col_a, col_b = st.columns(2, gap="large")
+    with col_a:
+        st.markdown(t("**Alternativ A**"))
+        cmp_a_name = st.text_input(t("Namn"), key="cmp_a_name")
+        cmp_a_initial = st.number_input(
+            t("Grundinvestering (kr)"),
+            min_value=0.0, step=50_000.0, format="%.0f", key="cmp_a_initial",
         )
-        col_a, col_b = st.columns(2, gap="large")
-        with col_a:
-            st.markdown(t("**Alternativ A**"))
-            cmp_a_name = st.text_input(t("Namn"), key="cmp_a_name")
-            cmp_a_initial = st.number_input(
-                t("Grundinvestering (kr)"),
-                min_value=0.0, step=50_000.0, format="%.0f", key="cmp_a_initial",
-            )
-            cmp_a_cf = st.number_input(
-                t("Årligt kassaflöde (kr)"),
-                min_value=0.0, step=10_000.0, format="%.0f", key="cmp_a_cf",
-            )
-            cmp_a_years = st.number_input(
-                t("Livslängd (år)"), min_value=1, max_value=30, step=1, key="cmp_a_years",
-            )
-        with col_b:
-            st.markdown(t("**Alternativ B**"))
-            cmp_b_name = st.text_input(t("Namn"), key="cmp_b_name")
-            cmp_b_initial = st.number_input(
-                t("Grundinvestering (kr)"),
-                min_value=0.0, step=50_000.0, format="%.0f", key="cmp_b_initial",
-            )
-            cmp_b_cf = st.number_input(
-                t("Årligt kassaflöde (kr)"),
-                min_value=0.0, step=10_000.0, format="%.0f", key="cmp_b_cf",
-            )
-            cmp_b_years = st.number_input(
-                t("Livslängd (år)"), min_value=1, max_value=30, step=1, key="cmp_b_years",
-            )
-        st.form_submit_button(t("Uppdatera värden"), type="primary")
+        cmp_a_cf = st.number_input(
+            t("Årligt kassaflöde (kr)"),
+            min_value=0.0, step=10_000.0, format="%.0f", key="cmp_a_cf",
+        )
+        cmp_a_years = st.number_input(
+            t("Livslängd (år)"), min_value=1, max_value=30, step=1, key="cmp_a_years",
+        )
+    with col_b:
+        st.markdown(t("**Alternativ B**"))
+        cmp_b_name = st.text_input(t("Namn"), key="cmp_b_name")
+        cmp_b_initial = st.number_input(
+            t("Grundinvestering (kr)"),
+            min_value=0.0, step=50_000.0, format="%.0f", key="cmp_b_initial",
+        )
+        cmp_b_cf = st.number_input(
+            t("Årligt kassaflöde (kr)"),
+            min_value=0.0, step=10_000.0, format="%.0f", key="cmp_b_cf",
+        )
+        cmp_b_years = st.number_input(
+            t("Livslängd (år)"), min_value=1, max_value=30, step=1, key="cmp_b_years",
+        )
 
     save_state(
         "investering_jamforelse",

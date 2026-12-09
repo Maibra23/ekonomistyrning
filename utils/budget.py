@@ -367,6 +367,31 @@ def compute_key_ratios(
     }
 
 
+def opening_key_ratios(balans_df: pd.DataFrame) -> dict[str, float | None]:
+    """The balance-sheet ratios at the opening balance (IB).
+
+    Same definitions as :func:`compute_key_ratios`, read from the
+    "Ingaende" column, so the budget can show how the year moves them.
+    Ratios that need a result (margin, returns) have no opening value.
+    """
+
+    def _div(num: float, den: float) -> float | None:
+        return num / den if abs(den) > 1e-9 else None
+
+    ek = _post_value(balans_df, "Eget kapital", "Ingaende")
+    tk = _post_value(balans_df, "Summa tillgångar", "Ingaende")
+    lager = _post_value(balans_df, "Lager", "Ingaende")
+    kundfordringar = _post_value(balans_df, "Kundfordringar", "Ingaende")
+    likvida = _post_value(balans_df, "Likvida medel", "Ingaende")
+    kortfristiga = _post_value(balans_df, "Leverantörsskulder", "Ingaende")
+    omsattning = lager + kundfordringar + likvida
+    return {
+        "soliditet": _div(ek, tk),
+        "balanslikviditet": _div(omsattning, kortfristiga),
+        "kassalikviditet": _div(omsattning - lager, kortfristiga),
+    }
+
+
 # ---------------------------------------------------------------------------
 # Monthly likviditetsbudget
 # ---------------------------------------------------------------------------
@@ -452,6 +477,8 @@ def build_manadsbudget(
     investering_manad: int = 1,
     finansiering: float = 0.0,
     finansiering_manad: int = 1,
+    lokal_forskott: bool = False,
+    forutbetalt: float = 0.0,
 ) -> pd.DataFrame:
     """Build a monthly cash budget (likviditetsbudget per månad).
 
@@ -461,6 +488,12 @@ def build_manadsbudget(
     settled during the first credit period. Personnel, premises, other
     costs, interest and preliminary tax are paid evenly over the year.
     Investment and financing land in their chosen month (1-12).
+
+    Two prepayments move cash ahead of the cost: ``lokal_forskott`` pays
+    the premises a quarter in advance (January, April, July, October),
+    and ``forutbetalt`` is the part of the other costs paid for the whole
+    year in January (insurance, licences). Both are paid within the year,
+    so the year's totals do not change, only the months.
 
     Returns a DataFrame indexed by post with one column per month plus
     "Totalt". The last two rows hold each month's opening and closing
@@ -485,12 +518,20 @@ def build_manadsbudget(
         out[min(max(int(month), 1), 12) - 1] = total
         return out
 
+    if lokal_forskott:
+        lokal_paid = [-lokal / 4 if m % 3 == 0 else 0.0 for m in range(12)]
+    else:
+        lokal_paid = _even(lokal)
+    prepaid = min(max(float(forutbetalt), 0.0), max(float(ovriga), 0.0))
+    ovriga_paid = _even(ovriga - prepaid)
+    ovriga_paid[0] -= prepaid
+
     rows: dict[str, list[float]] = {
         "Inbetalningar från kunder": receipts,
         "Utbetalningar till leverantörer": [-v for v in supplier],
         "Personalkostnader": _even(personal),
-        "Lokalkostnader": _even(lokal),
-        "Övriga kostnader": _even(ovriga),
+        "Lokalkostnader": lokal_paid,
+        "Övriga kostnader": ovriga_paid,
         "Räntor": _even(finansiella),
         "Preliminärskatt": _even(skatt),
         "Investeringar": _in_month(-investering, investering_manad),
@@ -514,3 +555,141 @@ def build_manadsbudget(
     df.loc["Likvida medel UB", "Totalt"] = ub[-1]
     df.index.name = "Post"
     return df
+
+
+# ---------------------------------------------------------------------------
+# Monthly resultatbudget and accruals (periodiseringseffekter)
+# ---------------------------------------------------------------------------
+
+
+def build_manadsresultat(
+    *,
+    forsaljning: float,
+    rorliga: float,
+    personal: float,
+    lokal: float,
+    avskrivningar: float,
+    ovriga: float,
+    finansiella: float,
+    skatt: float,
+    season: list[float] | tuple[float, ...],
+) -> pd.DataFrame:
+    """Monthly resultatbudget: revenue and costs in the month they belong to.
+
+    Sales and variable costs follow the seasonal profile; the other costs,
+    depreciation and tax are spread evenly. Costs are negative. Returns a
+    DataFrame indexed by post with one column per month plus "Totalt"; the
+    "Totalt" column equals the annual resultatbudget.
+    """
+    weights = normalize_season(season)
+    even = [1 / 12] * 12
+    rows: dict[str, list[float]] = {
+        "Försäljning": [forsaljning * w for w in weights],
+        "Rörliga kostnader": [-rorliga * w for w in weights],
+        "Personalkostnader": [-personal * w for w in even],
+        "Lokalkostnader": [-lokal * w for w in even],
+        "Avskrivningar": [-avskrivningar * w for w in even],
+        "Övriga kostnader": [-ovriga * w for w in even],
+        "Finansiella kostnader": [-finansiella * w for w in even],
+        "Skatt": [-skatt * w for w in even],
+    }
+    rows["Resultat"] = [sum(col) for col in zip(*rows.values(), strict=True)]
+    df = pd.DataFrame(rows, index=list(MONTHS)).T
+    df["Totalt"] = df.sum(axis=1)
+    df.index.name = "Post"
+    return df
+
+
+# The accrual bridge from result to operating cash flow, in display order.
+PERIODISERING_POSTS: tuple[str, ...] = (
+    "Resultat (periodiserat)",
+    "Avskrivningar: kostnad utan utbetalning",
+    "Kunder: sålt men ännu inte betalt",
+    "Leverantörer: köpt men ännu inte betalt",
+    "Förutbetalda kostnader",
+    "Kassaflöde från rörelsen",
+)
+
+
+def build_periodisering(resultat_m: pd.DataFrame, kassa_m: pd.DataFrame) -> pd.DataFrame:
+    """Bridge each month's result to its operating cash flow.
+
+    ``resultat_m`` comes from :func:`build_manadsresultat` and ``kassa_m``
+    from :func:`build_manadsbudget` for the same inputs. The difference
+    between them is the periodiseringseffekt, split into its causes:
+
+    - depreciation is a cost without a payment (adds cash),
+    - customers pay later than the sale (receipts minus sales),
+    - suppliers are paid later than the purchase is expensed,
+    - prepaid costs are paid before they are expensed.
+
+    Kassaflöde från rörelsen excludes investment and financing. The rows
+    sum exactly: result + the four effects = operating cash flow.
+    """
+    cols = list(MONTHS)
+
+    def r(post: str) -> pd.Series:
+        return resultat_m.loc[post, cols].astype(float)
+
+    def k(post: str) -> pd.Series:
+        return kassa_m.loc[post, cols].astype(float)
+
+    kunder = k("Inbetalningar från kunder") - r("Försäljning")
+    leverantorer = k("Utbetalningar till leverantörer") - r("Rörliga kostnader")
+    forutbetalt = (k("Lokalkostnader") - r("Lokalkostnader")) + (
+        k("Övriga kostnader") - r("Övriga kostnader")
+    )
+    avskr = -r("Avskrivningar")
+    kassa_rorelse = k("Nettoflöde") - k("Investeringar") - k("Finansiering")
+    rows = {
+        "Resultat (periodiserat)": r("Resultat"),
+        "Avskrivningar: kostnad utan utbetalning": avskr,
+        "Kunder: sålt men ännu inte betalt": kunder,
+        "Leverantörer: köpt men ännu inte betalt": leverantorer,
+        "Förutbetalda kostnader": forutbetalt,
+        "Kassaflöde från rörelsen": kassa_rorelse,
+    }
+    df = pd.DataFrame(rows).T
+    df["Totalt"] = df.sum(axis=1)
+    df.index.name = "Post"
+    return df
+
+
+PERIODS: tuple[str, ...] = ("Månad", "Kvartal", "Helår")
+QUARTERS: tuple[str, ...] = ("Kv 1", "Kv 2", "Kv 3", "Kv 4")
+
+
+def aggregate_periods(
+    df: pd.DataFrame,
+    period: str,
+    *,
+    opening_rows: tuple[str, ...] = ("Likvida medel IB",),
+    closing_rows: tuple[str, ...] = ("Likvida medel UB",),
+) -> pd.DataFrame:
+    """Regroup a monthly table into months, quarters or the whole year.
+
+    Flows are summed. Balance rows are not: an opening row takes the first
+    month of the period and a closing row its last month. "Månad" returns
+    the 12 month columns, "Kvartal" four quarters and "Helår" one column.
+    """
+    months = list(MONTHS)
+    if period == "Månad":
+        return df[months].copy()
+    if period == "Kvartal":
+        groups = {q: months[i * 3:(i + 1) * 3] for i, q in enumerate(QUARTERS)}
+    elif period == "Helår":
+        groups = {"Helår": months}
+    else:
+        raise ValueError(f"Okänd period: {period}")
+    out = pd.DataFrame(index=df.index)
+    for label, cols in groups.items():
+        values = df[cols].sum(axis=1)
+        for row in opening_rows:
+            if row in df.index:
+                values[row] = df.loc[row, cols[0]]
+        for row in closing_rows:
+            if row in df.index:
+                values[row] = df.loc[row, cols[-1]]
+        out[label] = values
+    out.index.name = df.index.name
+    return out

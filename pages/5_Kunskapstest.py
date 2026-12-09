@@ -54,6 +54,7 @@ from utils.quiz_ui import (
 from utils.quiz_ui import (
     quiz_card_html,
 )
+from utils.quiz_visuals import visual_chain_html, visual_chart
 from utils.state_save import clear_state, load_state, save_state
 from utils.ui import (
     APP_UPDATED,
@@ -406,6 +407,14 @@ if q:
     _mark_seen(q)
     # All generated text is escaped inside quiz_card_html (XSS guard).
     st.html(quiz_card_html(q))
+    # The formula with the question's own numbers; what to work out shows "?".
+    # Cleared again below once the solution (with the numbers) is shown.
+    _chain_slot = st.empty()
+    _chain = visual_chain_html(q.get("visual"), reveal=False)
+    if _chain:
+        with _chain_slot.container():
+            st.markdown(t("**Så hänger talen ihop**"))
+            st.html(_chain)
 
     if q.get("_source") == "fallback":
         st.caption(t("Frågan kommer från den inbyggda frågebanken."))
@@ -499,6 +508,13 @@ if q:
     # After answer, show explanation side-by-side
     if st.session_state["quiz_answered"]:
         st.markdown(t("#### Lösning och förklaring"))
+        _chain_slot.empty()
+        _solved = visual_chain_html(q.get("visual"), reveal=True)
+        if _solved:
+            st.html(_solved)
+        _fig = visual_chart(q.get("visual"))
+        if _fig is not None:
+            show_chart(_fig)
         explain_col, steps_col = st.columns(2)
         with steps_col:
             steps_text = q.get("berakning_steg")

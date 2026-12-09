@@ -38,6 +38,7 @@ from utils.formatting import (
     format_number,
     format_percent,
     format_sek,
+    format_signed_sek,
     format_years,
 )
 from utils.i18n import t, t_frame
@@ -368,3 +369,43 @@ def balans_rows(balans_df: pd.DataFrame) -> list[StatementRow]:
             }
         )
     return rows
+
+
+def bar_table_html(
+    rows: Sequence[tuple[str, float, float]],
+    *,
+    columns: Sequence[str] = ("Post", "Ingående", "Utgående", "Förändring"),
+) -> str:
+    """Table with in-cell bars: each row's opening and closing amount.
+
+    ``rows`` holds (label, opening, closing). Both bars share one scale
+    (the largest absolute amount), so rows can be compared at a glance
+    while every figure stays readable. Labels are translated and escaped.
+    """
+    scale = max((abs(v) for _, a, b in rows for v in (a, b)), default=0.0) or 1.0
+    head = "".join(
+        f'<th scope="col"{_NUM_CLASS if 0 < i < 4 else ""}>{html.escape(t(c))}</th>'
+        for i, c in enumerate(columns)
+    ) + f'<th scope="col" class="eks-bartable-barcol">{html.escape(t("Storlek"))}</th>'
+    body = []
+    for label, opening, closing in rows:
+        change = closing - opening
+        tone = "positive" if change > 0 else "negative" if change < 0 else "neutral"
+        bars = "".join(
+            f'<span class="eks-bartable-bar eks-bartable-{kind}" '
+            f'style="width:{abs(v) / scale * 100:.1f}%"></span>'
+            for kind, v in (("ib", opening), ("ub", closing))
+        )
+        body.append(
+            "<tr>"
+            f'<th scope="row">{html.escape(t(label))}</th>'
+            f"{_statement_cell(opening)}{_statement_cell(closing)}"
+            f'<td class="eks-num tone-{tone}">{html.escape(display_minus(format_signed_sek(change)))}</td>'
+            f'<td class="eks-bartable-barcol" aria-hidden="true">{bars}</td>'
+            "</tr>"
+        )
+    return (
+        '<div class="eks-statement-wrap" role="region" tabindex="0">'
+        f'<table class="eks-statement eks-bartable"><thead><tr>{head}</tr></thead>'
+        f"<tbody>{''.join(body)}</tbody></table></div>"
+    )

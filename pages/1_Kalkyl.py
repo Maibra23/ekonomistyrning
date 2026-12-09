@@ -22,6 +22,14 @@ from utils.explain import (
     steps_sjalvkostnad,
 )
 from utils.export import table_range
+from utils.flows import (
+    abc_chain,
+    abc_flow,
+    contribution_chain,
+    contribution_flow,
+    selfcost_chain,
+    selfcost_flow,
+)
 from utils.formatting import format_number, format_percent, format_sek
 from utils.i18n import t
 from utils.kalkyl import (
@@ -110,8 +118,13 @@ def _render_llm_section(
     *,
     steps_text: Callable[[], str],
     interpretation: str,
+    diagram_html: str | None = None,
 ) -> None:
     """Render the explanation, step-by-step guide and Q&A chat for a tab.
+
+    ``diagram_html`` is the formula drawn as boxes and arrows with the
+    student's numbers (utils.flows), shown first so the explanation has a
+    picture to refer to.
 
     The explanation and the guide only run when the student presses a
     button. Offline, the explanation uses the four-section template with
@@ -123,6 +136,8 @@ def _render_llm_section(
     }
 
     with tutor_panel("Förklaring"):
+        if diagram_html:
+            st.html(diagram_html)
         render_tutor_explanation(
             state_key=f"{tab_key}_llm",
             inputs=inputs,
@@ -341,7 +356,7 @@ with tab_sj:
 
     sj_col_in, sj_col_res = st.columns([5, 7], gap="large")
 
-    with sj_col_in, st.form("kalkyl_sj_form"):
+    with sj_col_in:
         _fieldset_label(t("Direkta kostnader per styck"))
         dm = st.number_input(
             t("Direkt material (kr/styck)"),
@@ -384,7 +399,6 @@ with tab_sj:
             min_value=0.0, max_value=500.0, step=1.0, format="%.1f", key="sj_markup",
             help=t("Pålägg på självkostnaden för att få fram ett pris (prissättning med självkostnad + vinst)"),
         )
-        kalkyl_sj_form_submit = st.form_submit_button(t("Uppdatera värden"), type="primary")
 
     # Autosave current input values on every rerun (Streamlit rerun = keystroke commit)
     save_state(
@@ -483,7 +497,20 @@ with tab_sj:
         ],
     })
 
-    with st.expander(t("Detaljerad kostnadstabell")):
+    # The table lists the numbers; the flow beside it shows how each part
+    # feeds the next total, with band widths in proportion to the amounts.
+    st.markdown(t("#### Detaljerad kostnadstabell"))
+    sj_flow_col, sj_table_col = st.columns([3, 2], gap="large")
+    with sj_flow_col:
+        fig_sj_flow = selfcost_flow(
+            dm, dm * mo_pct / 100, dl, dl * to_pct / 100, ao_u, fo_u,
+            pricing["vinst_per_styck"],
+        )
+        if fig_sj_flow is not None:
+            show_chart(fig_sj_flow)
+        else:
+            st.caption(t("Ange kostnader större än noll för att se kostnadsflödet."))
+    with sj_table_col:
         fin_dataframe(sj_df, money=("Belopp (kr)",), money_decimals=2, text=("Kostnadspost",))
 
     # Build inputs/outputs dicts for the explanation
@@ -517,6 +544,7 @@ with tab_sj:
         scenario_name=_sj_info_for_llm["foretag_namn"] if _sj_info_for_llm else None,
         steps_text=lambda: steps_sjalvkostnad(dm, dl, mo_pct, to_pct, ao_pct, fo_pct, units_sj),
         interpretation=interpret_sjalvkostnad(dm, dl, mo_pct, to_pct, ao_pct, fo_pct),
+        diagram_html=selfcost_chain(dm, dl, mo_pct, to_pct, ao_pct, fo_pct, markup_pct),
     )
 
     # Build export sheets
@@ -582,7 +610,7 @@ with tab_bid:
 
     bid_col_in, bid_col_res = st.columns([5, 7], gap="large")
 
-    with bid_col_in, st.form("kalkyl_bid_form"):
+    with bid_col_in:
         pris = st.number_input(
             t("Försäljningspris (kr/styck)"),
             min_value=0.0, step=10.0, format="%.2f", key="bid_pris",
@@ -603,7 +631,6 @@ with tab_bid:
             min_value=1.0, step=500.0, format="%.0f", key="bid_units",
             help=t("Antal sålda/producerade enheter per period"),
         )
-        kalkyl_bid_form_submit = st.form_submit_button(t("Uppdatera värden"), type="primary")
 
     # Autosave current input values on every rerun
     save_state(
@@ -688,6 +715,11 @@ with tab_bid:
     apply_layout(fig_bid, title=t("Intäkter och kostnader vid aktuell volym (kr)"), height=360)
     with bid_charts_slot:
         show_chart(fig_bid)
+        fig_bid_flow = contribution_flow(
+            bid["total_intakt"], bid["total_rorlig_kostnad"], fasta
+        )
+        if fig_bid_flow is not None:
+            show_chart(fig_bid_flow)
 
     # Breakeven line chart
     if tb > 0 and bid["breakeven_units"] is not None:
@@ -774,6 +806,7 @@ with tab_bid:
         scenario_name=(st.session_state.get("bid_scenario_info") or {}).get("foretag_namn"),
         steps_text=lambda: steps_bidrag(pris, rorlig, fasta, units_bid),
         interpretation=interpret_bidrag(pris, rorlig, fasta, units_bid),
+        diagram_html=contribution_chain(pris, rorlig, fasta, units_bid),
     )
 
     bid_df = pd.DataFrame({
@@ -892,46 +925,44 @@ with tab_abc:
         )
     render_scenario_info("abc")
 
-    with st.form("kalkyl_abc_form"):
-        col_a, col_b = st.columns(2)
+    col_a, col_b = st.columns(2)
 
-        with col_a:
-            st.subheader(t("Aktiviteter"))
-            act_df: pd.DataFrame = st.data_editor(
-                st.session_state.abc_act_df,
-                num_rows="dynamic",
-                width="stretch",
-                key="abc_act_de",
-                column_config={
-                    "Aktivitet": st.column_config.TextColumn(t("Aktivitet"), required=True),
-                    "Total kostnad (kr)": st.column_config.NumberColumn(t("Total kostnad (kr)"), min_value=0.0),
-                    "Kostnadsdrivare": st.column_config.TextColumn(t("Kostnadsdrivare")),
-                    "Total drivvolym": st.column_config.NumberColumn(t("Total drivvolym"), min_value=0.01),
-                },
-            )
+    with col_a:
+        st.subheader(t("Aktiviteter"))
+        act_df: pd.DataFrame = st.data_editor(
+            st.session_state.abc_act_df,
+            num_rows="dynamic",
+            width="stretch",
+            key="abc_act_de",
+            column_config={
+                "Aktivitet": st.column_config.TextColumn(t("Aktivitet"), required=True),
+                "Total kostnad (kr)": st.column_config.NumberColumn(t("Total kostnad (kr)"), min_value=0.0),
+                "Kostnadsdrivare": st.column_config.TextColumn(t("Kostnadsdrivare")),
+                "Total drivvolym": st.column_config.NumberColumn(t("Total drivvolym"), min_value=0.01),
+            },
+        )
 
-        act_names_now = [
-            str(n) for n in act_df["Aktivitet"].tolist() if isinstance(n, str) and n.strip()
-        ] if "Aktivitet" in act_df.columns else []
+    act_names_now = [
+        str(n) for n in act_df["Aktivitet"].tolist() if isinstance(n, str) and n.strip()
+    ] if "Aktivitet" in act_df.columns else []
 
-        with col_b:
-            st.subheader(t("Produkter / tjänster"))
-            prod_df: pd.DataFrame = st.data_editor(
-                _align_products(st.session_state.abc_prod_df, act_names_now),
-                num_rows="dynamic",
-                width="stretch",
-                key="abc_prod_de",
-                column_config={
-                    "Produkt": st.column_config.TextColumn(t("Produkt"), required=True),
-                    "Direkt kostnad (kr)": st.column_config.NumberColumn(t("Direkt kostnad (kr)"), min_value=0.0),
-                    "Enheter": st.column_config.NumberColumn(t("Enheter"), min_value=0.01),
-                },
-            )
-            st.caption(
-                t("Varje aktivitet får automatiskt en kolumn här. Fyll i hur mycket "
-                "av kostnadsdrivaren varje produkt förbrukar.")
-            )
-        kalkyl_abc_form_submit = st.form_submit_button(t("Uppdatera värden"), type="primary")
+    with col_b:
+        st.subheader(t("Produkter / tjänster"))
+        prod_df: pd.DataFrame = st.data_editor(
+            _align_products(st.session_state.abc_prod_df, act_names_now),
+            num_rows="dynamic",
+            width="stretch",
+            key="abc_prod_de",
+            column_config={
+                "Produkt": st.column_config.TextColumn(t("Produkt"), required=True),
+                "Direkt kostnad (kr)": st.column_config.NumberColumn(t("Direkt kostnad (kr)"), min_value=0.0),
+                "Enheter": st.column_config.NumberColumn(t("Enheter"), min_value=0.01),
+            },
+        )
+        st.caption(
+            t("Varje aktivitet får automatiskt en kolumn här. Fyll i hur mycket "
+            "av kostnadsdrivaren varje produkt förbrukar.")
+        )
 
     # Autosave ABC tables as JSON serializable record lists
     save_state(
@@ -1064,6 +1095,20 @@ with tab_abc:
             apply_layout(fig_abc, title=t("Kostnadsfördelning per produkt/tjänst (kr)"), height=380)
             show_chart(fig_abc)
 
+            fig_abc_flow = abc_flow(
+                activities,
+                {
+                    name: {
+                        a["name"]: float(abc_result.loc[name, a["name"]])
+                        for a in activities if a["name"] in abc_result.columns
+                    }
+                    for name in product_names
+                },
+                {name: float(abc_result.loc[name, "direkt_kostnad"]) for name in product_names},
+            )
+            if fig_abc_flow is not None:
+                show_chart(fig_abc_flow)
+
             # ABC against a traditional single overhead rate: the point of
             # ABC is to reveal which products the traditional method
             # cross-subsidises.
@@ -1150,6 +1195,7 @@ with tab_abc:
                 scenario_name=(st.session_state.get("abc_scenario_info") or {}).get("foretag_namn"),
                 steps_text=lambda: steps_abc(activities, products_list),
                 interpretation=abc_interpretation,
+                diagram_html=abc_chain(activities, products_list),
             )
 
             abc_export_df = abc_result.reset_index().rename(columns={"index": "Produkt"})

@@ -56,9 +56,8 @@ def test_budget_page_shows_stepper_statements_and_tables():
     assert body.count('<table class="eks-statement">') == 3
     labels = [e.label for e in at.expander]
     assert labels.count("Visa som tabell") == 3
-    # Steg 1 submit sits at the bottom of its form, like steg 2 and 3.
-    for step in (1, 2, 3):
-        at.button(key=f"FormSubmitter:bud_step{step}_form-Uppdatera värden")
+    # Inputs apply on change: no step has an "Uppdatera värden" button.
+    assert not any("Uppdatera värden" in b.label for b in at.button)
 
 
 def test_budget_ratio_cards_show_status_and_benchmark():
@@ -71,9 +70,37 @@ def test_budget_ratio_cards_show_status_and_benchmark():
 
 def test_negative_cash_turns_the_stepper_negative():
     at = _run()
-    at.number_input(key="inp_investeringar").set_value(20_000_000.0)
-    at.button(key="FormSubmitter:bud_step2_form-Uppdatera värden").click().run()
+    at.number_input(key="inp_investeringar").set_value(20_000_000.0).run()
     assert not at.exception
     assert any("Likvida medel UB är negativa" in e.value for e in at.error)
     body = _html(at)
     assert 'eks-stepper-item tone-negative" aria-label="Steg 2:' in body
+
+
+@pytest.mark.parametrize(
+    "choices",
+    [
+        {"bud_chart_resultat": "Stapel", "bud_chart_likviditet": "Vattenfall",
+         "bud_chart_balans": "Tabell med staplar", "bud_period": "Kvartal",
+         "bud_chart_manad": "Resultat mot kassaflöde"},
+        {"bud_period": "Helår", "bud_chart_manad": "Kassaflöde och saldo"},
+    ],
+)
+def test_every_chart_alternative_and_period_renders(choices):
+    at = AppTest.from_file(str(_ROOT / "pages/3_Budget.py"), default_timeout=120)
+    for key, value in choices.items():
+        at.session_state[key] = value
+    at.session_state["bud_lokal_forskott"] = True
+    at.session_state["bud_forutbetalt"] = 100_000.0
+    at.run()
+    assert not at.exception, [e.message for e in at.exception]
+    body = _html(at)
+    if choices.get("bud_chart_balans") == "Tabell med staplar":
+        assert 'class="eks-statement eks-bartable"' in body
+    markdown = " ".join(m.value for m in at.markdown)
+    assert "Periodiseringseffekter" in markdown
+
+
+def test_ratio_cards_show_change_against_opening_balance():
+    body = _html(_run())
+    assert "mot IB" in body and "procentenheter" in body
