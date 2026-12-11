@@ -42,3 +42,7 @@ data/.llm_daily_usage.json
 
 # Local UI snapshots (scripts/ui_snapshots.py)
 .ui_snapshots/
+
+# Local development settings
+.cursor/
+.claude/
