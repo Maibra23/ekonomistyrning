@@ -29,16 +29,22 @@ logger = logging.getLogger(__name__)
 NBSP = "\u00a0"
 
 DEFAULT_MODEL = "Qwen/Qwen3-14B"
-# Tried only when the default model fails for a reason other than the token
-# or the account (see _NO_FALLBACK_STATUS), for example when the provider
-# stops serving it, as happened to Qwen3-8B. Wraith uses the same model.
-FALLBACK_MODEL = "Qwen/Qwen3-Next-80B-A3B-Instruct"
-MODEL_CHAIN = (DEFAULT_MODEL, FALLBACK_MODEL)
-# The app always runs on these models through this provider, the same setup
-# as Redovisningsakademin and Juridikverkstan, with the provider Wraith uses.
-# There is no sidebar selector and no LLM_MODEL or LLM_PROVIDER setting, so
-# no secret or session state can change them.
 DEFAULT_PROVIDER = "deepinfra"
+# The same model at a second provider, tried before the fallback model.
+BACKUP_PROVIDER = "nextbit"
+# Much more expensive, so tried only when Qwen3-14B fails at both providers
+# for a reason other than the token or the account (see _NO_FALLBACK_STATUS).
+# Wraith uses the same model.
+FALLBACK_MODEL = "Qwen/Qwen3-Next-80B-A3B-Instruct"
+# Every call walks these "model:provider" routes in order. The same routes as
+# Redovisningsakademin and Juridikverkstan. There is no sidebar selector and
+# no LLM_MODEL or LLM_PROVIDER setting, so no secret or session state can
+# change them.
+ROUTES = (
+    f"{DEFAULT_MODEL}:{DEFAULT_PROVIDER}",
+    f"{DEFAULT_MODEL}:{BACKUP_PROVIDER}",
+    f"{FALLBACK_MODEL}:{DEFAULT_PROVIDER}",
+)
 # The router's OpenAI compatible endpoint, which takes "model:provider".
 # huggingface_hub has no client for deepinfra: provider="deepinfra" is refused,
 # and "auto" resolves Qwen3-14B to deepinfra and then fails the same way on
@@ -215,10 +221,10 @@ def _hash_prompt(system_prompt: str, user_prompt: str, **kwargs) -> str:
 class LLMClient:
     """Thin wrapper around huggingface_hub.InferenceClient.
 
-    Calls go to ``model`` first and then to the rest of MODEL_CHAIN, all
-    through ``provider``. Every failure is logged, so the reason shows in
-    the Streamlit logs, and the last one is re-raised as LLMUnavailableError
-    so callers have a single error type to handle.
+    Calls go to ``model`` at ``provider`` first and then to the rest of
+    ROUTES. Every failure is logged, so the reason shows in the Streamlit
+    logs, and the last one is re-raised as LLMUnavailableError so callers
+    have a single error type to handle.
     """
 
     def __init__(
@@ -243,9 +249,10 @@ class LLMClient:
         self.timeout = timeout
         self._client = InferenceClient(base_url=ROUTER_URL, api_key=token, timeout=timeout)
 
-    def models(self) -> list[str]:
-        """The models to try, in order: this client's model, then the chain."""
-        return [self.model] + [m for m in MODEL_CHAIN if m != self.model]
+    def routes(self) -> list[str]:
+        """The "model:provider" routes to try, in order: this client's first."""
+        first = routed_model(self.model, self.provider)
+        return [first] + [route for route in ROUTES if route != first]
 
     @staticmethod
     def _messages(system_prompt: str, user_prompt: str, model: str) -> list[dict]:
@@ -263,11 +270,11 @@ class LLMClient:
     ) -> str:
         """Single shot chat completion. Returns the text content."""
         last_exc: Exception | None = None
-        for model in self.models():
+        for route in self.routes():
             try:
                 response = self._client.chat_completion(
-                    messages=self._messages(system_prompt, user_prompt, model),
-                    model=routed_model(model, self.provider),
+                    messages=self._messages(system_prompt, user_prompt, route),
+                    model=route,
                     max_tokens=max_new_tokens,
                     temperature=temperature,
                 )
@@ -275,7 +282,7 @@ class LLMClient:
                 return _strip_think_tags(raw)
             except Exception as exc:
                 last_exc = exc
-                logger.warning("LLM call to %s failed: %s", model, exc)
+                logger.warning("LLM call to %s failed: %s", route, exc)
                 if _status_code(exc) in _NO_FALLBACK_STATUS:
                     break
         raise LLMUnavailableError(f"LLM anrop misslyckades: {last_exc}") from last_exc
@@ -290,16 +297,16 @@ class LLMClient:
         """Streaming chat completion. Yields text chunks.
 
         Buffers output until any <think>...</think> block is fully consumed,
-        then yields only the post-thinking content. The next model in the
-        chain is tried only if nothing has been yielded yet.
+        then yields only the post-thinking content. The next route is tried
+        only if nothing has been yielded yet.
         """
         last_exc: Exception | None = None
-        for model in self.models():
+        for route in self.routes():
             yielded = False
             try:
                 stream = self._client.chat_completion(
-                    messages=self._messages(system_prompt, user_prompt, model),
-                    model=routed_model(model, self.provider),
+                    messages=self._messages(system_prompt, user_prompt, route),
+                    model=route,
                     max_tokens=max_new_tokens,
                     temperature=temperature,
                     stream=True,
@@ -331,7 +338,7 @@ class LLMClient:
                 return
             except Exception as exc:
                 last_exc = exc
-                logger.warning("LLM stream from %s failed: %s", model, exc)
+                logger.warning("LLM stream from %s failed: %s", route, exc)
                 if yielded or _status_code(exc) in _NO_FALLBACK_STATUS:
                     break
         raise LLMUnavailableError(f"LLM stream misslyckades: {last_exc}") from last_exc

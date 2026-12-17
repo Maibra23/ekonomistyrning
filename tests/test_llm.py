@@ -283,12 +283,33 @@ def test_chat_uses_the_default_model_first():
     assert fake.models == ["Qwen/Qwen3-14B:deepinfra"]
 
 
-def test_chat_falls_back_when_the_default_model_fails():
-    fake = _FakeInference({"Qwen/Qwen3-14B:deepinfra": _HTTPError(400)})
+def test_routes_try_nextbit_before_the_fallback_model():
+    from utils.llm import ROUTES
+
+    assert ROUTES == (
+        "Qwen/Qwen3-14B:deepinfra",
+        "Qwen/Qwen3-14B:nextbit",
+        "Qwen/Qwen3-Next-80B-A3B-Instruct:deepinfra",
+    )
+
+
+def test_chat_tries_nextbit_when_deepinfra_fails():
+    fake = _FakeInference({"Qwen/Qwen3-14B:deepinfra": _HTTPError(429)})
+    answer = _client_with(fake).chat("sys", "fråga")
+    assert answer == "svar från Qwen/Qwen3-14B:nextbit"
+    assert fake.models == ["Qwen/Qwen3-14B:deepinfra", "Qwen/Qwen3-14B:nextbit"]
+
+
+def test_chat_falls_back_when_both_providers_fail():
+    fake = _FakeInference({
+        "Qwen/Qwen3-14B:deepinfra": _HTTPError(400),
+        "Qwen/Qwen3-14B:nextbit": _HTTPError(503),
+    })
     answer = _client_with(fake).chat("sys", "fråga")
     assert answer == "svar från Qwen/Qwen3-Next-80B-A3B-Instruct:deepinfra"
     assert fake.models == [
         "Qwen/Qwen3-14B:deepinfra",
+        "Qwen/Qwen3-14B:nextbit",
         "Qwen/Qwen3-Next-80B-A3B-Instruct:deepinfra",
     ]
 
@@ -308,11 +329,12 @@ def test_chat_raises_when_every_model_fails():
 
     fake = _FakeInference({
         "Qwen/Qwen3-14B:deepinfra": _HTTPError(500),
+        "Qwen/Qwen3-14B:nextbit": _HTTPError(500),
         "Qwen/Qwen3-Next-80B-A3B-Instruct:deepinfra": _HTTPError(500),
     })
     with pytest.raises(LLMUnavailableError):
         _client_with(fake).chat("sys", "fråga")
-    assert len(fake.models) == 2
+    assert len(fake.models) == 3
 
 
 def test_instruct_fallback_gets_no_no_think_switch():

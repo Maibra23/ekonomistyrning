@@ -393,7 +393,7 @@ This section documents how the language model is used, the engineering choices b
 
 ### 6.1 Why Qwen3
 
-The model is Qwen3-14B, fixed; there is no model selector. Every call goes to DeepInfra through the Hugging Face router (the provider Wraith uses too), and if Qwen3-14B fails for any reason other than the token or the account, the same call is retried once on Qwen3-Next-80B-A3B-Instruct. Qwen3 family models have shown strong multilingual capability including Nordic languages, and the open licensing fits a portfolio project. The 14B model is served by Hugging Face Inference Providers at low cost and answers fast enough for an interactive page; Qwen3-8B is no longer served by any provider. Because the app does all the arithmetic and the model only narrates verified numbers, a mid-sized model's weaker multi-step reasoning matters less than it would in a free-form tutor.
+The model is Qwen3-14B, fixed; there is no model selector. Every call goes through the Hugging Face router to Qwen3-14B at DeepInfra (the provider Wraith uses too). If that fails for any reason other than the token or the account, the same call goes to Qwen3-14B at NextBit, and only if that fails too to the far more expensive Qwen3-Next-80B-A3B-Instruct at DeepInfra. Qwen3 family models have shown strong multilingual capability including Nordic languages, and the open licensing fits a portfolio project. The 14B model is served by Hugging Face Inference Providers at low cost and answers fast enough for an interactive page; Qwen3-8B is no longer served by any provider. Because the app does all the arithmetic and the model only narrates verified numbers, a mid-sized model's weaker multi-step reasoning matters less than it would in a free-form tutor.
 
 ### 6.2 Provider choice
 
