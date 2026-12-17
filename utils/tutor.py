@@ -113,16 +113,26 @@ def render_tutor_explanation(
     cached_text: str | None = None
     cached_hash: str | None = None
     cached_grounding: dict | None = None
+    cached_offline = False
     if isinstance(store, dict):
         cached_text = store.get("text")
         cached_hash = store.get("hash")
         cached_grounding = store.get("grounding")
+        cached_offline = bool(store.get("offline"))
 
     is_fresh = cached_text is not None and cached_hash == current_hash
     is_stale = cached_text is not None and cached_hash != current_hash
 
     # --- Render cached text first if we have a fresh one ---
     if is_fresh and cached_text:
+        if cached_offline:
+            # Drawn here, not where the fallback was made: that run ends in
+            # st.rerun(), which would wipe the badge before anyone saw it.
+            st.html(
+                '<div class="eks-offline-badge">'
+                + t("Visar grundförklaring (offline-läge)")
+                + "</div>"
+            )
         st.markdown(cached_text)
         # One warning only: the box also covers the "wrong" case that
         # grounding_ui.show_grounding_warning reported.
@@ -187,16 +197,12 @@ def render_tutor_explanation(
         render_session_cap_card()
         return
     except LLMUnavailableError:
-        st.html(
-            '<div class="eks-offline-badge">'
-            + t("Visar grundförklaring (offline-läge)")
-            + "</div>"
-        )
         text = fallback_text() if fallback_text else t("Förklaring ej tillgänglig.")
         st.session_state[_store_key(state_key)] = {
             "text": text,
             "hash": current_hash,
             "grounding": None,
+            "offline": True,
         }
         st.rerun()
 

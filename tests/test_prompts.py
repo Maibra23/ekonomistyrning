@@ -485,3 +485,47 @@ def test_qwen3_requests_disable_thinking():
     assert _with_no_think("Fråga", "Qwen/Qwen3-14B").endswith("/no_think")
     assert _with_no_think("Fråga\n/no_think", "Qwen/Qwen3-14B").count("/no_think") == 1
     assert _with_no_think("Fråga", "other/model") == "Fråga"
+
+
+def test_qa_prompt_answers_in_the_language_of_the_question():
+    sp, up = build_qa_prompt("investering (npv)", {}, {"npv": 1}, "what if inflation rises?")
+    assert "SPRÅK" in sp
+    assert up.rstrip().endswith("12,5 %).") and "Answer in English" in up
+    _, up = build_qa_prompt("investering (npv)", {}, {"npv": 1}, "vad händer om inflationen ökar")
+    assert "Svara på svenska" in up and "Answer in English" not in up
+    # No telling words: the interface language decides.
+    _, up = build_qa_prompt("investering (npv)", {}, {"npv": 1}, "NPV?", language="en")
+    assert "Answer in English" in up
+
+
+def test_question_language():
+    from utils.prompts import question_language
+
+    assert question_language("what happens if inflation increases?") == "en"
+    assert question_language("Why is the NPV negative?") == "en"
+    assert question_language("vad händer om inflationen ökar") == "sv"
+    assert question_language("varfor blir det sa", "en") == "sv"
+    assert question_language("IRR", "en") == "en"
+    assert question_language("IRR") == "sv"
+
+
+def test_scenario_prompt_variation_changes_the_prompt_and_industry():
+    from utils.prompts import SCENARIO_BRANSCHER, build_scenario_generation_prompt
+
+    _, plain = build_scenario_generation_prompt("investering", "medel")
+    _, first = build_scenario_generation_prompt("investering", "medel", variation=0)
+    _, second = build_scenario_generation_prompt("investering", "medel", variation=1)
+    assert "Variant" not in plain
+    assert first != second
+    assert SCENARIO_BRANSCHER[0] in first and SCENARIO_BRANSCHER[1] in second
+
+
+def test_scenario_prompt_variation_keeps_a_chosen_company():
+    from utils.prompts import SCENARIO_BRANSCHER, build_scenario_generation_prompt
+
+    company = {"foretag_namn": "Valt AB", "beskrivning": "Bageri"}
+    _, user = build_scenario_generation_prompt(
+        "investering", "medel", company=company, variation=3
+    )
+    assert "Variant 3." in user
+    assert SCENARIO_BRANSCHER[3] not in user

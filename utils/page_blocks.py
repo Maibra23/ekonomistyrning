@@ -43,6 +43,7 @@ from utils.export import export_to_excel
 from utils.humanizer import humanize
 from utils.i18n import get_lang, t
 from utils.llm import (
+    LLMDailyCapError,
     LLMSessionCapError,
     LLMUnavailableError,
     cached_chat,
@@ -51,7 +52,12 @@ from utils.llm import (
 )
 from utils.prompts import QA_QUESTION_MAX_CHARS, build_qa_prompt
 from utils.scenario_continuity import company_uid_key, pending_company
-from utils.scenarios import generate_scenario, normalize_profile, set_current_scenario
+from utils.scenarios import (
+    generate_scenario,
+    generate_scenario_with_source,
+    normalize_profile,
+    set_current_scenario,
+)
 from utils.ui import (
     SCENARIO_DIFFICULTY_HELP,
     base_values_html,
@@ -79,6 +85,13 @@ _SCENARIO_BOX = threading.local()
 # Set when a scenario row followed the current company, so finish_scenario
 # does not publish it again as a new company.
 _FOLLOWED_KEY = "{}_followed_company"
+# True while the company on screen was built offline because the LLM did
+# not answer when the student pressed "Generera ett exempelföretag".
+_OFFLINE_KEY = "{}_scenario_offline"
+SCENARIO_OFFLINE_NOTICE = (
+    "Förklaringstjänsten svarade inte, så exempelföretaget skapades utan AI "
+    "från appens inbyggda mallar. Prova att generera igen om en stund."
+)
 
 
 def scenario_header_lines(
@@ -149,7 +162,10 @@ def render_scenario_controls(
     if generate:
         code = DIFFICULTY_MAP[label]
         with st.spinner(t("Genererar exempelföretag...")):
-            scenario = generate_scenario(module, code)
+            scenario, from_llm = generate_scenario_with_source(module, code)
+        # Read by render_scenario_info after finish_scenario's rerun, which
+        # would wipe a notice drawn here.
+        st.session_state[_OFFLINE_KEY.format(prefix)] = not from_llm
         return scenario, code, reset
 
     follow = None if reset else pending_company(prefix)
@@ -159,6 +175,7 @@ def render_scenario_controls(
     # use this scenario does not retry it on every run.
     st.session_state[company_uid_key(prefix)] = follow["uid"]
     st.session_state[_FOLLOWED_KEY.format(prefix)] = True
+    st.session_state[_OFFLINE_KEY.format(prefix)] = False
     scenario = generate_scenario(module, follow["difficulty"], company=follow, use_llm=False)
     return scenario, follow["difficulty"], reset
 
@@ -200,6 +217,9 @@ def render_scenario_info(prefix: str, desc_key: str = "bransch_beskrivning") -> 
     info = st.session_state.get(f"{prefix}_scenario_info")
     if not info:
         return
+    if st.session_state.get(_OFFLINE_KEY.format(prefix)):
+        with box if box is not None else nullcontext():
+            st.caption(t(SCENARIO_OFFLINE_NOTICE))
     name = str(info.get("foretag_namn", ""))
     desc = t(str(info.get(desc_key, "")))
     profile = normalize_profile(info.get("foretag_profil"))
@@ -261,7 +281,7 @@ def render_qa_chat(
         st.markdown(question)
     try:
         sys_p, usr_p = build_qa_prompt(
-            context, inputs, outputs, question, chat_history=history
+            context, inputs, outputs, question, chat_history=history, language=get_lang()
         )
         with st.chat_message("assistant"):
             with st.spinner(t("Tänker...")):
@@ -288,6 +308,10 @@ def render_qa_chat(
         # Checked before its parent class: a capped user needs the cap
         # card, not "try again later" advice that cannot help.
         render_session_cap_card()
+    except LLMDailyCapError as exc:
+        # Also a subclass: the shared budget says when to come back.
+        with st.chat_message("assistant"):
+            st.info(t(str(exc)))
     except LLMUnavailableError:
         with st.chat_message("assistant"):
             st.info(

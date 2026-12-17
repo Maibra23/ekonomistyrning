@@ -65,7 +65,8 @@ def test_get_llm_config_from_env(monkeypatch):
     config = get_llm_config()
     assert config.token == "hf_x"
     assert config.model == DEFAULT_MODEL
-    assert config.provider == "together"
+    # The provider is pinned like the model; an old secret cannot unpin it.
+    assert config.provider == DEFAULT_PROVIDER == "deepinfra"
     assert config.humanizer_fallback is True
 
 
@@ -226,3 +227,96 @@ def test_cached_chat_raises_session_cap_when_used_up(monkeypatch):
 
     with pytest.raises(LLMSessionCapError):
         cached_chat("sys", "user")
+
+
+# ---------------------------------------------------------------------------
+# Model chain and provider routing
+# ---------------------------------------------------------------------------
+
+
+class _Reply:
+    def __init__(self, text: str) -> None:
+        message = type("M", (), {"content": text})()
+        self.choices = [type("C", (), {"message": message})()]
+
+
+class _HTTPError(Exception):
+    def __init__(self, status: int) -> None:
+        super().__init__(f"HTTP {status}")
+        self.response = type("R", (), {"status_code": status})()
+
+
+class _FakeInference:
+    """Records the routed model ids and fails for the ones in ``failures``."""
+
+    def __init__(self, failures: dict[str, Exception] | None = None) -> None:
+        self.failures = failures or {}
+        self.models: list[str] = []
+
+    def chat_completion(self, *, messages, model, **kwargs):
+        self.models.append(model)
+        if model in self.failures:
+            raise self.failures[model]
+        return _Reply(f"svar från {model}")
+
+
+def _client_with(fake: _FakeInference):
+    from utils.llm import LLMClient
+
+    client = LLMClient(token="hf_x")
+    client._client = fake
+    return client
+
+
+def test_models_are_routed_to_deepinfra():
+    from utils.llm import FALLBACK_MODEL, routed_model
+
+    assert routed_model(DEFAULT_MODEL) == "Qwen/Qwen3-14B:deepinfra"
+    assert routed_model(FALLBACK_MODEL) == "Qwen/Qwen3-Next-80B-A3B-Instruct:deepinfra"
+    assert routed_model("Qwen/Qwen3-14B:together") == "Qwen/Qwen3-14B:together"
+    assert routed_model(DEFAULT_MODEL, "auto") == DEFAULT_MODEL
+
+
+def test_chat_uses_the_default_model_first():
+    fake = _FakeInference()
+    assert _client_with(fake).chat("sys", "fråga") == "svar från Qwen/Qwen3-14B:deepinfra"
+    assert fake.models == ["Qwen/Qwen3-14B:deepinfra"]
+
+
+def test_chat_falls_back_when_the_default_model_fails():
+    fake = _FakeInference({"Qwen/Qwen3-14B:deepinfra": _HTTPError(400)})
+    answer = _client_with(fake).chat("sys", "fråga")
+    assert answer == "svar från Qwen/Qwen3-Next-80B-A3B-Instruct:deepinfra"
+    assert fake.models == [
+        "Qwen/Qwen3-14B:deepinfra",
+        "Qwen/Qwen3-Next-80B-A3B-Instruct:deepinfra",
+    ]
+
+
+def test_chat_does_not_fall_back_on_a_token_error():
+    import pytest
+
+    for status in (401, 402, 403):
+        fake = _FakeInference({"Qwen/Qwen3-14B:deepinfra": _HTTPError(status)})
+        with pytest.raises(LLMUnavailableError):
+            _client_with(fake).chat("sys", "fråga")
+        assert fake.models == ["Qwen/Qwen3-14B:deepinfra"]
+
+
+def test_chat_raises_when_every_model_fails():
+    import pytest
+
+    fake = _FakeInference({
+        "Qwen/Qwen3-14B:deepinfra": _HTTPError(500),
+        "Qwen/Qwen3-Next-80B-A3B-Instruct:deepinfra": _HTTPError(500),
+    })
+    with pytest.raises(LLMUnavailableError):
+        _client_with(fake).chat("sys", "fråga")
+    assert len(fake.models) == 2
+
+
+def test_instruct_fallback_gets_no_no_think_switch():
+    from utils.llm import FALLBACK_MODEL, _with_no_think
+
+    assert _with_no_think("Fråga", FALLBACK_MODEL) == "Fråga"
+    assert _with_no_think("Fråga", DEFAULT_MODEL).endswith("/no_think")

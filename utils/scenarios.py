@@ -13,6 +13,7 @@ returned so the calling page can always populate its inputs.
 from __future__ import annotations
 
 import json
+import logging
 import random
 import uuid
 from typing import Any
@@ -23,6 +24,8 @@ from utils.prompts import (
     SUPPORTED_SCENARIO_MODULES,
     build_scenario_generation_prompt,
 )
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Per module key contracts (used by validation and fallback)
@@ -602,39 +605,65 @@ def generate_scenario(
         deterministic fallback dict is returned instead. Every scenario
         carries a ``foretag_profil`` (see ``PROFILE_KEYS``).
     """
+    scenario, _from_llm = generate_scenario_with_source(
+        module, difficulty, company, use_llm=use_llm
+    )
+    return scenario
+
+
+def generate_scenario_with_source(
+    module: str,
+    difficulty: str = "medel",
+    company: dict[str, Any] | None = None,
+    *,
+    use_llm: bool = True,
+) -> tuple[dict[str, Any], bool]:
+    """As :func:`generate_scenario`, plus whether the LLM wrote the scenario.
+
+    The second value is False whenever the deterministic fallback was used,
+    so the page can tell the student that the company was built offline.
+    Every request gets a new variation number, so a new click never gets
+    the previous company back from the cache in utils.llm.cached_chat.
+    """
     if module not in _REQUIRED_KEYS:
         raise ValueError(f"Ogiltig modul: {module}")
     if difficulty not in SUPPORTED_SCENARIO_DIFFICULTIES:
         difficulty = "medel"
     if not use_llm:
-        return _fallback_for(module, difficulty, company)
+        return _fallback_for(module, difficulty, company), False
 
     try:
         system_prompt, user_prompt = build_scenario_generation_prompt(
-            module, difficulty, company=company
+            module, difficulty, company=company, variation=random.randrange(1_000_000)
         )
         raw = cached_chat(system_prompt, user_prompt, temperature=0.7)
         parsed = _extract_json_object(raw)
-    except LLMUnavailableError:
-        return _fallback_for(module, difficulty, company)
-    except (ValueError, json.JSONDecodeError):
-        return _fallback_for(module, difficulty, company)
+    except LLMUnavailableError as exc:
+        logger.warning("Scenario for %s built offline, LLM unavailable: %s", module, exc)
+        return _fallback_for(module, difficulty, company), False
+    except (ValueError, json.JSONDecodeError) as exc:
+        logger.warning("Scenario for %s built offline, unreadable JSON: %s", module, exc)
+        return _fallback_for(module, difficulty, company), False
     except Exception:
         # Defensive: never let a scenario generator failure crash a page
-        return _fallback_for(module, difficulty, company)
+        logger.exception("Scenario for %s built offline after an error", module)
+        return _fallback_for(module, difficulty, company), False
 
     required = _REQUIRED_KEYS[module]
-    if not all(key in parsed for key in required):
-        return _fallback_for(module, difficulty, company)
+    missing = [key for key in required if key not in parsed]
+    if missing:
+        logger.warning("Scenario for %s built offline, keys missing: %s", module, missing)
+        return _fallback_for(module, difficulty, company), False
     profile = normalize_profile(parsed.get("foretag_profil"))
     if profile is None and not company:
         # A company without a profile leaves the student guessing what it
         # does, so it is not accepted.
-        return _fallback_for(module, difficulty, company)
+        logger.warning("Scenario for %s built offline, no company profile", module)
+        return _fallback_for(module, difficulty, company), False
     if profile is not None:
         parsed["foretag_profil"] = profile
     _apply_company_identity(parsed, company)
-    return parsed
+    return parsed, True
 
 
 # ---------------------------------------------------------------------------

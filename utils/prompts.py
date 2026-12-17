@@ -490,17 +490,30 @@ def build_qa_prompt(
     current_outputs: dict[str, Any],
     user_question: str,
     chat_history: list[tuple[str, str]] | None = None,
+    language: str = "sv",
 ) -> tuple[str, str]:
-    """Build a Q&A prompt grounded in current module state."""
+    """Build a Q&A prompt grounded in current module state.
+
+    ``language`` is the interface language ("sv" or "en"). The answer follows
+    the language of the question (see :func:`question_language`); the
+    interface language decides only when the question does not show it. The
+    choice is made here and stated last in the user message: a rule in the
+    long Swedish system prompt alone was not enough to get English answers.
+    """
+    answer_language = question_language(user_question, language)
     extra_rules = (
         "\nMODULSPECIFIKT\n"
         f"Användaren är i modulen: {module_context}.\n"
         "Svara endast på frågor som rör nuvarande modul och de visade siffrorna. "
         "Om frågan ligger utanför, säg det artigt och föreslå rätt modul.\n"
-        "För Q&A behöver du inte hålla fast vid fyra avsnittsstrukturen. Svara koncist, "
-        "men förbli grundad i siffrorna och nämn metodens namn när det hjälper "
-        "studenten orientera sig."
+        "För Q&A behöver du inte hålla fast vid fyra avsnittsstrukturen. Svara direkt "
+        "på frågan i ett till tre korta stycken, men förbli grundad i siffrorna och "
+        "nämn metodens namn när det hjälper studenten orientera sig. En fråga om vad "
+        "som händer om något förändras (till exempel högre inflation eller ränta) "
+        "besvaras med riktningen på effekten för de visade siffrorna och varför; "
+        "räkna bara fram nya tal om underlaget räcker för det."
     )
+    extra_rules += _QA_LANGUAGE_RULES
     # "kalkyl (sjalvkostnad)" -> the method rules for självkostnad
     if "(" in module_context:
         extra_rules += _method_rules_block(module_context.split("(", 1)[1].rstrip(")").strip())
@@ -536,9 +549,67 @@ def build_qa_prompt(
         f"Aktuella resultat:\n{_format_inputs_block(current_outputs)}"
         f"{history_block}\n\n"
         f"Studentens fråga:\n{_QUESTION_START}\n"
-        f"{_bounded(user_question, QA_QUESTION_MAX_CHARS)}\n{_QUESTION_END}"
+        f"{_bounded(user_question, QA_QUESTION_MAX_CHARS)}\n{_QUESTION_END}\n\n"
+        f"{_QA_ANSWER_DIRECTIVE[answer_language]}"
     )
     return system_prompt, user_prompt
+
+
+_QA_LANGUAGE_RULES = (
+    "\nSPRÅK\n"
+    "Svarsspråket anges sist i användarmeddelandet och följer språket i studentens "
+    "fråga. Svarar du på engelska gäller reglerna ovan på engelska, och den svenska "
+    "facktermen skrivs inom parentes första gången den används, till exempel net "
+    "present value (nuvärde). Belopp och procent skrivs i samma format som i "
+    "underlaget oavsett språk (1 234 567 kr, 12,5 %), så att de går att jämföra med "
+    "beräkningen."
+)
+
+# The last line of every Q&A user message. Written in the answer language,
+# since that is what makes the model switch.
+_QA_ANSWER_DIRECTIVE = {
+    "sv": (
+        "Svara på svenska, direkt på frågan, i ett till tre korta stycken utan "
+        "avsnittsrubriker som Antagande eller Beräkning."
+    ),
+    "en": (
+        "Answer in English, directly, in one to three short paragraphs without "
+        "section headings such as Antagande or Beräkning. Keep amounts and "
+        "percentages in the format used above (1 234 567 kr, 12,5 %)."
+    ),
+}
+
+_SWEDISH_WORDS = frozenset(
+    "och att det som en är på för med har inte vad hur varför om när blir kan "
+    "jag vi min mitt mina man ska skulle vilken vilket vilka eller men också "
+    "detta denna dessa kalkylräntan räntan inflationen investeringen".split()
+)
+_ENGLISH_WORDS = frozenset(
+    "the and is are of to in what how why if when does do will would can could "
+    "my this that these which or but also should it be happens happen rate "
+    "inflation investment increase increases rises".split()
+)
+
+
+def question_language(question: str, fallback: str = "sv") -> str:
+    """"en" or "sv" for the language a question is written in.
+
+    Å, ä or ö settle it as Swedish. Otherwise the common words of each
+    language are counted, and a tie (or no words at all) goes to
+    ``fallback``, the interface language.
+    """
+    fallback = "en" if fallback == "en" else "sv"
+    text = question.lower()
+    if re.search(r"[åäö]", text):
+        return "sv"
+    words = re.findall(r"[a-z]+", text)
+    english = sum(word in _ENGLISH_WORDS for word in words)
+    swedish = sum(word in _SWEDISH_WORDS for word in words)
+    if english > swedish:
+        return "en"
+    if swedish > english:
+        return "sv"
+    return fallback
 
 
 # Text the student types is capped twice: by the chat box (utils/page_blocks.py)
@@ -903,10 +974,37 @@ _PROFILE_SCHEMA = (
 )
 
 
+# Industries "Generera ett exempelföretag" rotates through, so that a new click
+# gives a company from another line of business.
+SCENARIO_BRANSCHER: tuple[str, ...] = (
+    "livsmedelsproduktion",
+    "möbeltillverkning",
+    "byggentreprenad",
+    "e-handel med sportutrustning",
+    "IT-konsulting",
+    "logistik och lager",
+    "verkstadsindustri",
+    "hotell och restaurang",
+    "hälso- och sjukvårdstjänster",
+    "detaljhandel med kläder",
+    "förnybar energi",
+    "medicinteknik",
+    "tryckeri och förpackning",
+    "bilverkstad och däckservice",
+    "kafé och bageri",
+    "städ- och fastighetsservice",
+    "trävaruindustri",
+    "tandvård",
+    "redovisningsbyrå",
+    "event och konferens",
+)
+
+
 def build_scenario_generation_prompt(
     module: str,
     difficulty: str = "medel",
     company: dict[str, str] | None = None,
+    variation: int | None = None,
 ) -> tuple[str, str]:
     """Build prompt for LLM generated fiktivt svenskt företag scenarios.
 
@@ -921,6 +1019,10 @@ def build_scenario_generation_prompt(
             "beskrivning"}) for cross-module continuity: the LLM must
             keep the exact name and stay consistent with the
             description while generating fresh module-specific numbers.
+        variation: Optional number that makes each request unique. Without
+            it the prompt is identical for a module and difficulty, and the
+            cache in utils.llm.cached_chat returns the same company on every
+            click. It also picks the industry when no company is given.
 
     Returns:
         Tuple (system_prompt, user_prompt) ready for cached_chat.
@@ -981,9 +1083,21 @@ def build_scenario_generation_prompt(
             "nya modulspecifika siffror som passar samma företag.\n\n"
         )
 
+    variation_block = ""
+    if variation is not None:
+        variation_block = f"Variant {variation}."
+        if not company_block:
+            bransch = SCENARIO_BRANSCHER[variation % len(SCENARIO_BRANSCHER)]
+            variation_block += (
+                f" Låt företaget verka inom {bransch}, och hitta på ett namn som "
+                "inte liknar namn du brukar använda."
+            )
+        variation_block += "\n\n"
+
     user_prompt = (
         f"Generera ett fiktivt svenskt företag för modulen {module}.\n\n"
         f"{company_block}"
+        f"{variation_block}"
         f"{difficulty_hint}\n\n"
         f"Returnera GILTIG JSON som exakt följer detta schema (samma "
         f"nycklar, samma typer):\n{schema}\n\n"

@@ -230,3 +230,39 @@ def test_generating_publishes_a_new_current_company():
     assert current["source_module"] == "standardkost"
     assert at.session_state["sk_company_uid"] == current["uid"]
     assert normalize_profile(current["profil"]) is not None
+
+
+def test_generate_scenario_with_source_reports_the_llm(monkeypatch):
+    from utils.scenarios import generate_scenario_with_source
+
+    fake = dict(sc._fallback_base("budget"))
+    fake["foretag_namn"] = "Med Profil AB"
+    fake["foretag_profil"] = {
+        "bransch": "Handel", "erbjudande": "Cyklar", "kunder": "Privatpersoner",
+        "anstallda": 8, "omsattning_mkr": 12, "kostnadsstruktur": "Mest rörliga",
+    }
+    prompts: list[str] = []
+
+    def fake_chat(system, user, **kw):
+        prompts.append(user)
+        return json.dumps(fake)
+
+    monkeypatch.setattr(sc, "cached_chat", fake_chat)
+    first, from_llm = generate_scenario_with_source("budget", "medel")
+    generate_scenario_with_source("budget", "medel")
+    assert from_llm is True and first["foretag_namn"] == "Med Profil AB"
+    # A new variation per click, so the cache never repeats the last company.
+    assert prompts[0] != prompts[1]
+
+
+def test_generate_scenario_with_source_reports_the_fallback(monkeypatch):
+    from utils.llm import LLMUnavailableError
+    from utils.scenarios import generate_scenario_with_source
+
+    def down(*a, **kw):
+        raise LLMUnavailableError("nere")
+
+    monkeypatch.setattr(sc, "cached_chat", down)
+    scenario, from_llm = generate_scenario_with_source("investering", "medel")
+    assert from_llm is False
+    assert scenario["foretag_namn"]

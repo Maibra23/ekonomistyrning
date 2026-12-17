@@ -10,6 +10,7 @@ See docs/PRD.md section 7 and METHODOLOGY.md section 6 for the full design.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import re
 from collections.abc import Iterator
@@ -23,12 +24,29 @@ try:
 except ImportError:
     pass
 
+logger = logging.getLogger(__name__)
+
 NBSP = "\u00a0"
 
 DEFAULT_MODEL = "Qwen/Qwen3-14B"
-# The app always runs on this one model. There is no sidebar selector and
-# no LLM_MODEL setting, so no secret or session state can change it.
-DEFAULT_PROVIDER = "auto"
+# Tried only when the default model fails for a reason other than the token
+# or the account (see _NO_FALLBACK_STATUS), for example when the provider
+# stops serving it, as happened to Qwen3-8B. Wraith uses the same model.
+FALLBACK_MODEL = "Qwen/Qwen3-Next-80B-A3B-Instruct"
+MODEL_CHAIN = (DEFAULT_MODEL, FALLBACK_MODEL)
+# The app always runs on these models through this provider, the same setup
+# as Redovisningsakademin and Juridikverkstan, with the provider Wraith uses.
+# There is no sidebar selector and no LLM_MODEL or LLM_PROVIDER setting, so
+# no secret or session state can change them.
+DEFAULT_PROVIDER = "deepinfra"
+# The router's OpenAI compatible endpoint, which takes "model:provider".
+# huggingface_hub has no client for deepinfra: provider="deepinfra" is refused,
+# and "auto" resolves Qwen3-14B to deepinfra and then fails the same way on
+# the 0.x versions, before any request is sent.
+ROUTER_URL = "https://router.huggingface.co/v1"
+# Unauthorized, payment required, forbidden: the token or the account is the
+# problem, so another model would fail the same way.
+_NO_FALLBACK_STATUS = frozenset({401, 402, 403})
 DEFAULT_TIMEOUT = 60
 DEFAULT_MAX_TOKENS = 4096
 DEFAULT_TEMPERATURE = 0.4
@@ -50,11 +68,30 @@ def _with_no_think(user_prompt: str, model: str) -> str:
     Qwen3 otherwise spends part of ``max_tokens`` inside <think> blocks,
     which are stripped afterwards: answers come back slower and long JSON
     (quiz questions) gets cut off. The app does the arithmetic itself, so
-    the model only needs to narrate verified numbers.
+    the model only needs to narrate verified numbers. Instruct models such
+    as the fallback never think, so they get the prompt unchanged.
     """
-    if "qwen3" not in model.lower() or "/no_think" in user_prompt:
+    name = model.lower()
+    if "qwen3" not in name or "instruct" in name or "/no_think" in user_prompt:
         return user_prompt
     return f"{user_prompt}\n/no_think"
+
+
+def routed_model(model: str, provider: str = DEFAULT_PROVIDER) -> str:
+    """The model id for the router: "Qwen/Qwen3-14B:deepinfra".
+
+    An id that already names a provider is used as it is.
+    """
+    if ":" in model or not provider or provider == "auto":
+        return model
+    return f"{model}:{provider}"
+
+
+def _status_code(exc: BaseException) -> int | None:
+    """The HTTP status of a failed call, if the error carries a response."""
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    return status if isinstance(status, int) else None
 
 
 def _strip_think_tags(text: str) -> str:
@@ -146,7 +183,7 @@ def _read_setting(key: str, default: str | None = None) -> str | None:
 
 
 def get_active_model() -> str:
-    """Return the model the app uses: always Qwen3-14B."""
+    """Return the model the app uses first: always Qwen3-14B."""
     return DEFAULT_MODEL
 
 
@@ -154,7 +191,7 @@ def get_llm_config() -> LLMConfig:
     """Load full LLM configuration from secrets or env."""
     token = get_hf_token()
     model = get_active_model()
-    provider = _read_setting("LLM_PROVIDER", DEFAULT_PROVIDER) or DEFAULT_PROVIDER
+    provider = DEFAULT_PROVIDER
     fallback_raw = _read_setting("LLM_HUMANIZER_FALLBACK", "false") or "false"
     humanizer_fallback = str(fallback_raw).strip().lower() in {"true", "1", "yes"}
 
@@ -178,8 +215,10 @@ def _hash_prompt(system_prompt: str, user_prompt: str, **kwargs) -> str:
 class LLMClient:
     """Thin wrapper around huggingface_hub.InferenceClient.
 
-    All exceptions are caught and re-raised as LLMUnavailableError so
-    callers have a single error type to handle.
+    Calls go to ``model`` first and then to the rest of MODEL_CHAIN, all
+    through ``provider``. Every failure is logged, so the reason shows in
+    the Streamlit logs, and the last one is re-raised as LLMUnavailableError
+    so callers have a single error type to handle.
     """
 
     def __init__(
@@ -202,7 +241,18 @@ class LLMClient:
         self.model = model
         self.provider = provider
         self.timeout = timeout
-        self._client = InferenceClient(token=token, timeout=timeout)
+        self._client = InferenceClient(base_url=ROUTER_URL, api_key=token, timeout=timeout)
+
+    def models(self) -> list[str]:
+        """The models to try, in order: this client's model, then the chain."""
+        return [self.model] + [m for m in MODEL_CHAIN if m != self.model]
+
+    @staticmethod
+    def _messages(system_prompt: str, user_prompt: str, model: str) -> list[dict]:
+        return [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": _with_no_think(user_prompt, model)},
+        ]
 
     def chat(
         self,
@@ -212,21 +262,23 @@ class LLMClient:
         temperature: float = DEFAULT_TEMPERATURE,
     ) -> str:
         """Single shot chat completion. Returns the text content."""
-        messages = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": _with_no_think(user_prompt, self.model)},
-        ]
-        try:
-            response = self._client.chat_completion(
-                messages=messages,
-                model=self.model,
-                max_tokens=max_new_tokens,
-                temperature=temperature,
-            )
-            raw = response.choices[0].message.content or ""
-            return _strip_think_tags(raw)
-        except Exception as exc:
-            raise LLMUnavailableError(f"LLM anrop misslyckades: {exc}") from exc
+        last_exc: Exception | None = None
+        for model in self.models():
+            try:
+                response = self._client.chat_completion(
+                    messages=self._messages(system_prompt, user_prompt, model),
+                    model=routed_model(model, self.provider),
+                    max_tokens=max_new_tokens,
+                    temperature=temperature,
+                )
+                raw = response.choices[0].message.content or ""
+                return _strip_think_tags(raw)
+            except Exception as exc:
+                last_exc = exc
+                logger.warning("LLM call to %s failed: %s", model, exc)
+                if _status_code(exc) in _NO_FALLBACK_STATUS:
+                    break
+        raise LLMUnavailableError(f"LLM anrop misslyckades: {last_exc}") from last_exc
 
     def stream_chat(
         self,
@@ -238,43 +290,51 @@ class LLMClient:
         """Streaming chat completion. Yields text chunks.
 
         Buffers output until any <think>...</think> block is fully consumed,
-        then yields only the post-thinking content.
+        then yields only the post-thinking content. The next model in the
+        chain is tried only if nothing has been yielded yet.
         """
-        messages = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": _with_no_think(user_prompt, self.model)},
-        ]
-        try:
-            stream = self._client.chat_completion(
-                messages=messages,
-                model=self.model,
-                max_tokens=max_new_tokens,
-                temperature=temperature,
-                stream=True,
-            )
-            in_think = False
-            for chunk in stream:
-                if chunk.choices and chunk.choices[0].delta:
-                    delta = chunk.choices[0].delta.content
-                    if not delta:
-                        continue
-                    # Track <think> blocks and suppress them
-                    if "<think>" in delta:
-                        in_think = True
-                        delta = delta.split("<think>")[0]
-                        if delta.strip():
-                            yield delta
-                        continue
-                    if in_think:
-                        if "</think>" in delta:
-                            in_think = False
-                            delta = delta.split("</think>", 1)[1]
+        last_exc: Exception | None = None
+        for model in self.models():
+            yielded = False
+            try:
+                stream = self._client.chat_completion(
+                    messages=self._messages(system_prompt, user_prompt, model),
+                    model=routed_model(model, self.provider),
+                    max_tokens=max_new_tokens,
+                    temperature=temperature,
+                    stream=True,
+                )
+                in_think = False
+                for chunk in stream:
+                    if chunk.choices and chunk.choices[0].delta:
+                        delta = chunk.choices[0].delta.content
+                        if not delta:
+                            continue
+                        # Track <think> blocks and suppress them
+                        if "<think>" in delta:
+                            in_think = True
+                            delta = delta.split("<think>")[0]
                             if delta.strip():
+                                yielded = True
                                 yield delta
-                        continue
-                    yield delta
-        except Exception as exc:
-            raise LLMUnavailableError(f"LLM stream misslyckades: {exc}") from exc
+                            continue
+                        if in_think:
+                            if "</think>" in delta:
+                                in_think = False
+                                delta = delta.split("</think>", 1)[1]
+                                if delta.strip():
+                                    yielded = True
+                                    yield delta
+                            continue
+                        yielded = True
+                        yield delta
+                return
+            except Exception as exc:
+                last_exc = exc
+                logger.warning("LLM stream from %s failed: %s", model, exc)
+                if yielded or _status_code(exc) in _NO_FALLBACK_STATUS:
+                    break
+        raise LLMUnavailableError(f"LLM stream misslyckades: {last_exc}") from last_exc
 
 
 def cached_chat(

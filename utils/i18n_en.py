@@ -155,6 +155,12 @@ EN: dict[str, str] = {
         "Note: the answer may have cited a wrong number, check it against the calculation above.",
     "Förklaringstjänsten svarar inte just nu. Frågan sparades inte, prova igen om en stund.":
         "The explanation service is not responding right now. The question was not saved, try again in a moment.",
+    "Förklaringstjänsten svarade inte, så exempelföretaget skapades utan AI från appens inbyggda mallar. Prova att generera igen om en stund.":
+        "The explanation service did not respond, so the example company was built without AI from the app's built in templates. Try generating again in a moment.",
+    "Dagens gemensamma budget för förklaringar är förbrukad. Beräkningar, diagram och export fungerar som vanligt. Förklaringarna är tillgängliga igen i morgon.":
+        "Today's shared budget for explanations is used up. Calculations, charts and export work as usual. Explanations are available again tomorrow.",
+    "Många har bett om förklaringar den senaste timmen, så den gemensamma budgeten för den här timmen är förbrukad. Beräkningar, diagram och export fungerar som vanligt. Prova igen nästa timme.":
+        "Many people have asked for explanations in the last hour, so the shared budget for this hour is used up. Calculations, charts and export work as usual. Try again next hour.",
     "Frågechatten kräver förklaringstjänsten, som inte är aktiv just nu. Alla beräkningar, diagram, grundförklaringar och exporter fungerar ändå.":
         "The question chat needs the explanation service, which is not active right now. All calculations, charts, basic explanations and exports still work.",
     "Dela dina siffror": "Share your numbers",
