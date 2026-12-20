@@ -73,7 +73,8 @@ def test_english_budget_buttons_work(monkeypatch):
     at = _run("pages/3_Budget.py", lang="en")
     at.button(key="bud_gen_scenario").click().run()
     assert not at.exception
-    assert any("balances" in s.value for s in at.success)
+    body = " ".join(getattr(e.proto, "body", "") for e in at.get("html"))
+    assert 'class="eks-stamp" role="img" aria-label="Balanced"' in body
 
 
 def test_generated_budget_company_balances():
@@ -81,10 +82,11 @@ def test_generated_budget_company_balances():
     for _ in range(3):
         at.button(key="bud_gen_scenario").click().run()
         assert not at.exception
-        assert any("i balans" in s.value for s in at.success)
-        assert not any("INTE i balans" in e.value for e in at.error)
-        # Steg 3 shows the steg 1/2 figures, not separately typed ones.
-        assert at.number_input(key="inp_avskrivningar_balans").value == pytest.approx(
+        body = " ".join(getattr(e.proto, "body", "") for e in at.get("html"))
+        assert 'class="eks-stamp" role="img" aria-label="I balans"' in body
+        assert 'class="eks-stamp eks-stamp--diff"' not in body
+        # Steg 3 carries the steg 1/2 figures, not separately typed ones.
+        assert at.session_state["inp_avskrivningar_balans"] == pytest.approx(
             at.session_state["bud_avskrivningar"]
         )
 
@@ -165,9 +167,9 @@ def test_budget_step3_readonly_fields_follow_edits():
     at = _run("pages/3_Budget.py")
     _submit_budget_step(at, 1, {"inp_avskrivningar": 250_000.0})
     _submit_budget_step(at, 2, {"inp_opening_cash": 350_000.0, "inp_investeringar": 400_000.0})
-    assert at.number_input(key="inp_ob_likvida").value == pytest.approx(350_000.0)
-    assert at.number_input(key="inp_nyanskaffning").value == pytest.approx(400_000.0)
-    assert at.number_input(key="inp_avskrivningar_balans").value == pytest.approx(250_000.0)
+    assert at.session_state["inp_ob_likvida"] == pytest.approx(350_000.0)
+    assert at.session_state["inp_nyanskaffning"] == pytest.approx(400_000.0)
+    assert at.session_state["inp_avskrivningar_balans"] == pytest.approx(250_000.0)
     # The balance table uses the same opening cash the field shows.
     balans = next(df.value for df in at.dataframe if "Likvida medel" in df.value.to_string()
                   and "Summa tillgångar" in df.value.to_string())

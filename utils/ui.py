@@ -1097,14 +1097,17 @@ div[data-testid="stHtml"] > .eks-kpi:only-child {
     font-variant-numeric: tabular-nums;
     color: %(text_primary)s;
 }
-@media (max-width: 767.98px) {
+.eks-taccount-wrap { container-type: inline-size; }
+.eks-taccount .eks-statement { font-size: 13px; }
+@container (max-width: 699.98px) {
+    .eks-taccount { flex-direction: column; }
     .eks-taccount-side + .eks-taccount-side {
         border-left: none;
         border-top: 3px solid %(rule_strong)s;
         padding: 12px 0 0;
         margin-top: 12px;
     }
-    .eks-taccount-side { padding: 0; }
+    .eks-taccount-side { padding: 0; flex: 1 1 auto; }
 }
 
 /* === Carried values card === */

@@ -66,7 +66,6 @@ from utils.state_save import (
     save_state,
 )
 from utils.tables import (
-    balans_rows,
     bar_table_html,
     fin_dataframe,
     likviditet_rows,
@@ -78,15 +77,20 @@ from utils.ui import (
     APP_UPDATED,
     BUDGET_VS_RAKNING_HELP,
     TOKENS,
+    callout,
+    carried_values_html,
     footer_note,
     info_tooltip,
     inject_css,
     kpi_card,
+    module_footer,
     page_header,
     render_kpi_grid,
     render_kpi_row,
     render_sidebar,
-    status_stepper,
+    stamp,
+    stepper_controls,
+    t_account,
 )
 
 # ---------------------------------------------------------------------------
@@ -226,16 +230,35 @@ if _bud_saved is not None:
 
 # The right-hand slot gets the share popover at the end of the script.
 header_actions = page_header(
-    eyebrow=t("BUDGETERING"),
-    title=t("Budget och budgetering"),
-    subtitle=(
-        t("Bygg resultatbudget, likviditetsbudget och balansbudget steg för steg. "
-        "Generera ett fiktivt exempelföretag eller fyll i egna siffror.")
-    ),
+    eyebrow=t("03 · BUDGET"),
+    title=t("Går budgeten ihop?"),
 )
 
-# Status stepper: filled once every step is computed (before the analysis).
-stepper_slot = st.empty()
+# Status stepper: real controls, filled once every step is computed. Every
+# step is still computed on every run (later steps use earlier results);
+# CSS shows only the current one.
+_BUD_STEPS = 5
+stepper_slot = st.container()
+_bud_step = min(max(int(st.session_state.get("bud_step", 1) or 1), 1), _BUD_STEPS)
+st.html(
+    "<style>"
+    + "".join(
+        f'div[data-testid="stExpander"]:has(.eks-step-marker[data-step="{n}"]),'
+        f".st-key-eks_bud_step_{n} {{ display: none; }}"
+        for n in range(1, _BUD_STEPS + 1)
+        if n != _bud_step
+    )
+    + "</style>"
+)
+
+
+def _step_marker(step: int) -> str:
+    return f'<span class="eks-step-marker" data-step="{step}" hidden></span>'
+
+
+def _set_bud_step(step: int) -> None:
+    st.session_state["bud_step"] = min(max(step, 1), _BUD_STEPS)
+
 
 # Hover tooltip clarifying budget (plan) vs. resultaträkning/balansräkning (utfall)
 st.html(
@@ -410,6 +433,7 @@ bud_export_slot, _ = results_toolbar()
 # ===========================================================================
 
 with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
+    st.html(_step_marker(1))
     col_in1, col_res1 = st.columns([1, 2], gap="large")
 
     with col_in1:
@@ -612,6 +636,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
 # ===========================================================================
 
 with st.expander(t("Steg 2: Likviditetsbudget"), expanded=True):
+    st.html(_step_marker(2))
     col_in2, col_res2 = st.columns([1, 2], gap="large")
 
     with col_in2:
@@ -808,6 +833,7 @@ with st.expander(t("Steg 2: Likviditetsbudget"), expanded=True):
 # ===========================================================================
 
 with st.expander(t("Steg 3: Balansbudget"), expanded=True):
+    st.html(_step_marker(3))
     col_in3, col_res3 = st.columns([1, 2], gap="large")
 
     with col_in3:
@@ -851,14 +877,6 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
         # Streamlit ignores value= once a keyed widget exists, so the
         # synced figures are written to the widget keys instead.
         st.session_state["inp_ob_likvida"] = ob_likvida
-        st.number_input(
-            t("Likvida medel IB (kr)"),
-            format="%.0f",
-            key="inp_ob_likvida",
-            help=t("Synkroniserad från Steg 2 (Ingående likvida medel)"),
-            disabled=True,
-        )
-        st.caption(":material/link: " + t("Synkad från steg 2"))
 
         st.markdown(t("**Ingående balansposter - Skulder och EK**"))
         ob_eget_kapital = st.number_input(
@@ -894,29 +912,20 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
         )
         st.session_state["bud_ob_leverantorsskulder"] = ob_leverantorsskulder
 
-        # Same figures as in steg 1 and 2, shown read-only: entering them
-        # twice was how a budget ended up unbalanced.
-        st.markdown(t("**Anläggningstillgångarnas förändring**"))
+        # Same figures as in steg 1 and 2, carried in read-only: entering
+        # them twice was how a budget ended up unbalanced.
         nyanskaffning = float(investeringar_belopp)
         avskrivningar_balans = float(avskrivningar)
         st.session_state["inp_nyanskaffning"] = nyanskaffning
         st.session_state["inp_avskrivningar_balans"] = avskrivningar_balans
-        st.number_input(
-            t("Nyanskaffning (kr)"),
-            format="%.0f",
-            key="inp_nyanskaffning",
-            help=t("Synkroniserad från Steg 2 (Investeringar)"),
-            disabled=True,
-        )
-        st.caption(":material/link: " + t("Synkad från steg 2"))
-        st.number_input(
-            t("Avskrivningar (kr)"),
-            format="%.0f",
-            key="inp_avskrivningar_balans",
-            help=t("Synkroniserad från Steg 1 (Avskrivningar)"),
-            disabled=True,
-        )
-        st.caption(":material/link: " + t("Synkad från steg 1"))
+        st.html(carried_values_html([
+            (t("Likvida medel IB"), format_sek(ob_likvida),
+             t("Från steg 2, ingående likvida medel. Går till Likvida medel IB.")),
+            (t("Nyanskaffning"), format_sek(nyanskaffning),
+             t("Från steg 2, investeringar. Ökar anläggningstillgångarna.")),
+            (t("Avskrivningar"), format_sek(avskrivningar_balans),
+             t("Från steg 1, avskrivningar. Minskar anläggningstillgångarna.")),
+        ]))
 
     with col_res3:
         # Build balansbudget
@@ -949,29 +958,51 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
         ib_diff = ib_tillgangar - ib_skulder_ek
 
         if abs(ib_diff) > 1.0:
-            st.error(
+            st.html(callout(
+                "negative",
+                t("Ingående balans går inte ihop."),
                 t(
-                    "Ingående balans går inte ihop: tillgångar {0} ≠ skulder och eget kapital {1} (differens {2}). Justera de ingående posterna, till exempel eget kapital, så att båda sidorna blir lika stora. Utgående balans kan inte gå ihop förrän ingående balans gör det.",
+                    "Tillgångar {0} mot skulder och eget kapital {1}, differens {2}. Justera de ingående posterna, till exempel eget kapital, så att båda sidorna blir lika stora. Utgående balans kan inte gå ihop förrän ingående balans gör det.",
                     format_sek(ib_tillgangar),
                     format_sek(ib_skulder_ek),
-                    format_sek(ib_diff),
-                )
-            )
-        elif is_balanced:
-            st.success(t("Balansbudgeten är i balans. Tillgångar = Skulder + Eget kapital."))
-        else:
-            st.error(
-                t("Balansbudgeten är INTE i balans. Differens: {0}.", format_sek(difference))
-            )
+                    display_minus(format_sek(ib_diff)),
+                ),
+            ))
+        elif not is_balanced:
+            st.html(callout(
+                "negative",
+                t("Balansbudgeten är inte i balans."),
+                t("Differensen är {0}.", display_minus(format_sek(difference))),
+            ))
 
-        # Statement layout with IB and UB columns; the sortable table (also
-        # read by the page tests) stays in the expander below.
-        st.markdown(t("**Balansbudget**"))
-        st.html(
-            statement_table(
-                balans_rows(balans_df), columns=["Post", "Ingående (kr)", "Utgående (kr)"]
-            )
-        )
+        # The balance sheet as a T account: assets against equity and
+        # liabilities, IB and UB, totals on one baseline. Cash is carried in
+        # from step 2 and highlighted with the marker.
+        def _bal(post: str) -> list[str]:
+            row = balans_df.loc[balans_df["Post"] == post]
+            ib = float(row["Ingaende"].values[0]) if len(row) else 0.0
+            ub = float(row["Utgaende"].values[0]) if len(row) else 0.0
+            return [t(post), display_minus(format_number(ib, 0)), display_minus(format_number(ub, 0))]
+
+        _assets = ["Anläggningstillgångar", "Lager", "Kundfordringar", "Likvida medel"]
+        _claims = ["Eget kapital", "Långsiktiga skulder", "Leverantörsskulder"]
+        _off = abs(ib_diff) > 1.0 or not is_balanced
+        _shown_diff = ib_diff if abs(ib_diff) > 1.0 else difference
+        _diff_text = display_minus(format_sek(_shown_diff if _off else 0.0))
+        st.html(t_account(
+            t("Tillgångar"), [_bal(p) for p in _assets],
+            t("Skulder och eget kapital"), [_bal(p) for p in _claims],
+            [t("Post"), t("IB"), t("UB")],
+            [t("Summa tillgångar"), *_bal("Summa tillgångar")[1:]],
+            [t("Summa skulder och eget kapital"), *_bal("Summa skulder och eget kapital")[1:]],
+            difference=_shown_diff if _off else 0.0,
+            difference_text=_diff_text,
+            left_marked=[(3, 1), (3, 2)],
+            stamp_html=(
+                stamp(t("Differens {0}", format_sek(abs(_shown_diff))), "diff") if _off
+                else stamp(t("I balans"))
+            ),
+        ))
         with st.expander(t("Visa som tabell")):
             display_balans = balans_df.copy()
 
@@ -1051,7 +1082,7 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
             x=ingaende_vals,
             name=t("Ingående balans"),
             orientation="h",
-            marker_color=COLORS["primary_light"],
+            marker_color=COLORS["secondary"],
             opacity=0.8,
         ))
         fig_balans.add_trace(go.Bar(
@@ -1077,137 +1108,138 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
 # NYCKELTAL
 # ===========================================================================
 
-st.markdown(t("### Nyckeltal"))
-key_ratios = compute_key_ratios(resultat_df, balans_df)
-# The balance-sheet ratios also exist for the opening balance, so each
-# card can show how the budget year moves them.
-opening_ratios = opening_key_ratios(balans_df)
+with st.container(key="eks_bud_step_4"):
+    st.markdown(t("### Nyckeltal"))
+    key_ratios = compute_key_ratios(resultat_df, balans_df)
+    # The balance-sheet ratios also exist for the opening balance, so each
+    # card can show how the budget year moves them.
+    opening_ratios = opening_key_ratios(balans_df)
 
 
-def _ratio(value: float | None) -> str:
-    return format_percent(value) if value is not None else "-"
+    def _ratio(value: float | None) -> str:
+        return format_percent(value) if value is not None else "-"
 
 
-def _times(value: float | None) -> str:
-    return t("{0} ggr", format_number(value, 2)) if value is not None else "-"
+    def _times(value: float | None) -> str:
+        return t("{0} ggr", format_number(value, 2)) if value is not None else "-"
 
 
-_RATIO_HELP = {
-    "soliditet": "Eget kapital / totala tillgångar vid årets slut. Visar hur stor del "
-    "av tillgångarna som finansieras med eget kapital. Under 20 % räknas oftast som svagt.",
-    "rorelsemarginal": "Rörelseresultat / försäljning. Hur många öre i rörelseresultat "
-    "varje försäljningskrona ger.",
-    "balanslikviditet": "Omsättningstillgångar / kortfristiga skulder. Över 2 ggr (200 %) "
-    "brukar anses tryggt.",
-    "kassalikviditet": "(Omsättningstillgångar − lager) / kortfristiga skulder. Över 1 ggr "
-    "(100 %) betyder att de kortfristiga skulderna kan betalas utan att sälja lagret.",
-    "avkastning_ek": "Årets resultat / genomsnittligt eget kapital. Ägarnas avkastning.",
-    "avkastning_tk": "Rörelseresultat / genomsnittligt totalt kapital. Hur väl alla "
-    "tillgångar förräntas, oavsett finansiering.",
-}
+    _RATIO_HELP = {
+        "soliditet": "Eget kapital / totala tillgångar vid årets slut. Visar hur stor del "
+        "av tillgångarna som finansieras med eget kapital. Under 20 % räknas oftast som svagt.",
+        "rorelsemarginal": "Rörelseresultat / försäljning. Hur många öre i rörelseresultat "
+        "varje försäljningskrona ger.",
+        "balanslikviditet": "Omsättningstillgångar / kortfristiga skulder. Över 2 ggr (200 %) "
+        "brukar anses tryggt.",
+        "kassalikviditet": "(Omsättningstillgångar − lager) / kortfristiga skulder. Över 1 ggr "
+        "(100 %) betyder att de kortfristiga skulderna kan betalas utan att sälja lagret.",
+        "avkastning_ek": "Årets resultat / genomsnittligt eget kapital. Ägarnas avkastning.",
+        "avkastning_tk": "Rörelseresultat / genomsnittligt totalt kapital. Hur väl alla "
+        "tillgångar förräntas, oavsett finansiering.",
+    }
 
-def _ratio_card(
-    label: str,
-    value: str,
-    ok: bool | None,
-    words: tuple[str, str],
-    benchmark: str,
-    weak_variant: str = "warning",
-    change: tuple[float | None, float | None, str] | None = None,
-) -> str:
-    """Key-ratio card with a status word and its benchmark as the delta line.
+    def _ratio_card(
+        label: str,
+        value: str,
+        ok: bool | None,
+        words: tuple[str, str],
+        benchmark: str,
+        weak_variant: str = "warning",
+        change: tuple[float | None, float | None, str] | None = None,
+    ) -> str:
+        """Key-ratio card with a status word and its benchmark as the delta line.
 
-    ``ok`` is None when the ratio cannot be computed: no status then.
-    ``change`` is (opening, budget, kind) with kind "pct" or "times"; the
-    delta line then starts with the change against the opening balance.
-    """
-    delta, direction = benchmark, "flat"
-    if change is not None and change[0] is not None and change[1] is not None:
-        diff = change[1] - change[0]
-        text = (
-            t("{0} procentenheter", display_minus(f"{diff * 100:+.1f}".replace(".", ",")))
-            if change[2] == "pct"
-            else t("{0} ggr", display_minus(f"{diff:+.2f}".replace(".", ",")))
+        ``ok`` is None when the ratio cannot be computed: no status then.
+        ``change`` is (opening, budget, kind) with kind "pct" or "times"; the
+        delta line then starts with the change against the opening balance.
+        """
+        delta, direction = benchmark, "flat"
+        if change is not None and change[0] is not None and change[1] is not None:
+            diff = change[1] - change[0]
+            text = (
+                t("{0} procentenheter", display_minus(f"{diff * 100:+.1f}".replace(".", ",")))
+                if change[2] == "pct"
+                else t("{0} ggr", display_minus(f"{diff:+.2f}".replace(".", ",")))
+            )
+            delta = t("{0} mot IB · {1}", text, benchmark)
+            direction = "up" if diff > 1e-9 else "down" if diff < -1e-9 else "flat"
+        if ok is None:
+            return kpi_card(label, value, delta=delta, delta_direction=direction)
+        return kpi_card(
+            label,
+            value,
+            delta=delta,
+            delta_direction=direction,
+            variant="success" if ok else weak_variant,
+            status=words[0] if ok else words[1],
         )
-        delta = t("{0} mot IB · {1}", text, benchmark)
-        direction = "up" if diff > 1e-9 else "down" if diff < -1e-9 else "flat"
-    if ok is None:
-        return kpi_card(label, value, delta=delta, delta_direction=direction)
-    return kpi_card(
-        label,
-        value,
-        delta=delta,
-        delta_direction=direction,
-        variant="success" if ok else weak_variant,
-        status=words[0] if ok else words[1],
-    )
 
 
-def _meets(value: float | None, threshold: float, *, strict: bool = False) -> bool | None:
-    if value is None:
-        return None
-    return value > threshold if strict else value >= threshold
+    def _meets(value: float | None, threshold: float, *, strict: bool = False) -> bool | None:
+        if value is None:
+            return None
+        return value > threshold if strict else value >= threshold
 
 
-render_kpi_row([
-    _ratio_card(
-        t("Soliditet"),
-        _ratio(key_ratios["soliditet"]),
-        _meets(key_ratios["soliditet"], 0.2),
-        (t("Stark"), t("Svag")),
-        t("riktvärde ≥ 20 %"),
-        change=(opening_ratios["soliditet"], key_ratios["soliditet"], "pct"),
-    ),
-    _ratio_card(
-        t("Rörelsemarginal"),
-        _ratio(key_ratios["rorelsemarginal"]),
-        _meets(key_ratios["rorelsemarginal"], 0.0, strict=True),
-        (t("Positiv"), t("Negativ")),
-        t("riktvärde > 0 %"),
-        weak_variant="danger",
-    ),
-    _ratio_card(
-        t("Balanslikviditet"),
-        _times(key_ratios["balanslikviditet"]),
-        _meets(key_ratios["balanslikviditet"], 2.0),
-        (t("Trygg"), t("Låg")),
-        t("riktvärde ≥ 2 ggr"),
-        change=(opening_ratios["balanslikviditet"], key_ratios["balanslikviditet"], "times"),
-    ),
-])
-render_kpi_row([
-    _ratio_card(
-        t("Kassalikviditet"),
-        _times(key_ratios["kassalikviditet"]),
-        _meets(key_ratios["kassalikviditet"], 1.0),
-        (t("Trygg"), t("Låg")),
-        t("riktvärde ≥ 1 ggr"),
-        change=(opening_ratios["kassalikviditet"], key_ratios["kassalikviditet"], "times"),
-    ),
-    kpi_card(t("Avkastning på eget kapital"), _ratio(key_ratios["avkastning_ek"])),
-    kpi_card(t("Avkastning på totalt kapital"), _ratio(key_ratios["avkastning_tk"])),
-])
-with st.expander(t("Så räknas nyckeltalen")):
-    st.markdown("\n".join(
-        f"- **{t(label)}:** {t(_RATIO_HELP[key])}"
-        for key, label in (
-            ("soliditet", "Soliditet"),
-            ("rorelsemarginal", "Rörelsemarginal"),
-            ("balanslikviditet", "Balanslikviditet"),
-            ("kassalikviditet", "Kassalikviditet"),
-            ("avkastning_ek", "Avkastning på eget kapital"),
-            ("avkastning_tk", "Avkastning på totalt kapital"),
+    render_kpi_row([
+        _ratio_card(
+            t("Soliditet"),
+            _ratio(key_ratios["soliditet"]),
+            _meets(key_ratios["soliditet"], 0.2),
+            (t("Stark"), t("Svag")),
+            t("riktvärde ≥ 20 %"),
+            change=(opening_ratios["soliditet"], key_ratios["soliditet"], "pct"),
+        ),
+        _ratio_card(
+            t("Rörelsemarginal"),
+            _ratio(key_ratios["rorelsemarginal"]),
+            _meets(key_ratios["rorelsemarginal"], 0.0, strict=True),
+            (t("Positiv"), t("Negativ")),
+            t("riktvärde > 0 %"),
+            weak_variant="danger",
+        ),
+        _ratio_card(
+            t("Balanslikviditet"),
+            _times(key_ratios["balanslikviditet"]),
+            _meets(key_ratios["balanslikviditet"], 2.0),
+            (t("Trygg"), t("Låg")),
+            t("riktvärde ≥ 2 ggr"),
+            change=(opening_ratios["balanslikviditet"], key_ratios["balanslikviditet"], "times"),
+        ),
+    ])
+    render_kpi_row([
+        _ratio_card(
+            t("Kassalikviditet"),
+            _times(key_ratios["kassalikviditet"]),
+            _meets(key_ratios["kassalikviditet"], 1.0),
+            (t("Trygg"), t("Låg")),
+            t("riktvärde ≥ 1 ggr"),
+            change=(opening_ratios["kassalikviditet"], key_ratios["kassalikviditet"], "times"),
+        ),
+        kpi_card(t("Avkastning på eget kapital"), _ratio(key_ratios["avkastning_ek"])),
+        kpi_card(t("Avkastning på totalt kapital"), _ratio(key_ratios["avkastning_tk"])),
+    ])
+    with st.expander(t("Så räknas nyckeltalen")):
+        st.markdown("\n".join(
+            f"- **{t(label)}:** {t(_RATIO_HELP[key])}"
+            for key, label in (
+                ("soliditet", "Soliditet"),
+                ("rorelsemarginal", "Rörelsemarginal"),
+                ("balanslikviditet", "Balanslikviditet"),
+                ("kassalikviditet", "Kassalikviditet"),
+                ("avkastning_ek", "Avkastning på eget kapital"),
+                ("avkastning_tk", "Avkastning på totalt kapital"),
+            )
+        ))
+        st.caption(
+            t("Kortfristiga skulder är här lika med leverantörsskulderna, eftersom "
+            "budgeten inte har andra kortfristiga skulder.")
         )
-    ))
-    st.caption(
-        t("Kortfristiga skulder är här lika med leverantörsskulderna, eftersom "
-        "budgeten inte har andra kortfristiga skulder.")
-    )
-    st.caption(
-        t("Förändringen mot IB jämför budgetårets slut med den ingående balansen. "
-        "Rörelsemarginal och avkastning bygger på årets resultat och har ingen "
-        "jämförelse, eftersom föregående års resultaträkning inte finns i budgeten.")
-    )
+        st.caption(
+            t("Förändringen mot IB jämför budgetårets slut med den ingående balansen. "
+            "Rörelsemarginal och avkastning bygger på årets resultat och har ingen "
+            "jämförelse, eftersom föregående års resultaträkning inte finns i budgeten.")
+        )
 
 # ===========================================================================
 # STEG 4 -- LIKVIDITETSBUDGET PER MÅNAD
@@ -1215,7 +1247,8 @@ with st.expander(t("Så räknas nyckeltalen")):
 
 _SEASON_OPTIONS = [*SEASON_PROFILES, "Egen"]
 
-with st.expander(t("Steg 4: Budget per månad, säsong och periodiseringar"), expanded=False):
+with st.expander(t("Steg 4: Budget per månad, säsong och periodiseringar"), expanded=True):
+    st.html(_step_marker(5))
     st.markdown(
         t("Årsbudgeten visar om kassan räcker vid årets slut, men inte om den "
         "räcker *under* året. Här fördelas försäljning och inköp efter en "
@@ -1510,7 +1543,19 @@ elif len(_negative_months) == 1:
 else:
     _manad_status = (t("{0} månader negativa", len(_negative_months)), "caution")
 
-stepper_slot.html(status_stepper([
+_step_nav = st.container(horizontal=True, horizontal_alignment="distribute", key="eks_bud_stepnav")
+with _step_nav:
+    st.button(
+        t("← Föregående steg"), key="bud_step_prev", disabled=_bud_step <= 1,
+        on_click=_set_bud_step, args=(_bud_step - 1,),
+    )
+    st.button(
+        t("Nästa steg →"), key="bud_step_next", type="primary", disabled=_bud_step >= _BUD_STEPS,
+        on_click=_set_bud_step, args=(_bud_step + 1,),
+    )
+
+with stepper_slot:
+    stepper_controls([
     {
         "title": t("Resultatbudget"),
         "status": t("Årets resultat {0}", display_minus(format_sek(arets_resultat))),
@@ -1529,7 +1574,7 @@ stepper_slot.html(status_stepper([
         else ("positive" if _soliditet >= 0.2 else "caution"),
     },
     {"title": t("Månadsbudget"), "status": _manad_status[0], "tone": _manad_status[1]},
-]))
+], "bud_step")
 
 # ===========================================================================
 # SAMMANFATTANDE ANALYS
@@ -1686,4 +1731,5 @@ save_state(
 # Rendered last (after save_state) into the header's action slot.
 render_share_link(header_actions)
 
+module_footer("budget")
 st.html(footer_note(updated=APP_UPDATED))

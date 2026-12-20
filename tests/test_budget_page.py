@@ -49,11 +49,13 @@ def test_status_stepper_escapes_and_labels_each_step():
 def test_budget_page_shows_stepper_statements_and_tables():
     at = _run()
     body = _html(at)
-    assert body.count('class="eks-stepper-item') == 5
-    assert "I balans" in body and "Årets resultat 1" in body
-    assert "Ingen månad negativ" in body
-    # Three statement tables, each with its sortable table in an expander.
-    assert body.count('<table class="eks-statement">') == 3
+    # The stepper is five real controls; their labels carry the status.
+    steps = [at.button(key=f"eks_stepper_{i}").label for i in range(1, 6)]
+    assert "Årets resultat 1" in steps[0]
+    assert "Ingen månad negativ" in steps[4]
+    assert "I balans" in body
+    # Resultat and likviditet statements plus the two sides of the T account.
+    assert body.count('<table class="eks-statement">') == 4
     labels = [e.label for e in at.expander]
     assert labels.count("Visa som tabell") == 3
     # Inputs apply on change: no step has an "Uppdatera värden" button.
@@ -73,8 +75,7 @@ def test_negative_cash_turns_the_stepper_negative():
     at.number_input(key="inp_investeringar").set_value(20_000_000.0).run()
     assert not at.exception
     assert any("Likvida medel UB är negativa" in e.value for e in at.error)
-    body = _html(at)
-    assert 'eks-stepper-item tone-negative" aria-label="Steg 2:' in body
+    assert "✕" in at.button(key="eks_stepper_2").label
 
 
 @pytest.mark.parametrize(
