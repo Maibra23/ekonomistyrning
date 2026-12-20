@@ -32,7 +32,7 @@ def _text(fragment: str) -> str:
     "value,num,unit",
     [
         (format_sek(60_435), f"60{NBSP}435", f"{NBSP}kr"),
-        (format_sek(-26_115), f"-26{NBSP}115", f"{NBSP}kr"),
+        (format_sek(-26_115), f"{MINUS}26{NBSP}115", f"{NBSP}kr"),
         (format_sek(1966.2, decimals=2), f"1{NBSP}966,20", f"{NBSP}kr"),
         (format_percent(0.125), "12,5", f"{NBSP}%"),
         (format_years(3.2), "3,2", f"{NBSP}år"),
@@ -45,8 +45,9 @@ def test_trailing_unit_is_split_into_its_own_span(value, num, unit):
     card = kpi_card("Etikett", value)
     assert f'<span class="eks-kpi-num">{num}</span>' in card
     assert f'<span class="eks-kpi-unit">{unit}</span>' in card
-    # Number + unit read back as the original value (NBSP inside the unit).
-    assert num + unit == value.replace(" ", NBSP)
+    # Number + unit read back as the original value (NBSP inside the unit,
+    # a typographic minus in front of negatives).
+    assert num + unit == value.replace(" ", NBSP).replace("-", MINUS, 1)
 
 
 def test_value_without_unit_is_not_split():

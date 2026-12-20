@@ -2136,6 +2136,10 @@ def kpi_card(
         num, unit_text = value, "\u00a0" + unit
     else:
         num, unit_text = _split_unit(value)
+    # Visible negatives use the typographic minus (U+2212); the title
+    # attribute keeps the plain value so page text search still finds it.
+    if num.startswith("-") and num != "-":
+        num = "−" + num[1:]
     unit_html = f'<span class="eks-kpi-unit">{unit_text}</span>' if unit_text else ""
 
     # Full value as a tooltip, for the rare case that a long value is

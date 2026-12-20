@@ -84,13 +84,14 @@ def test_tab1_defaults_show_hero_npv_with_status_and_bold_verdict():
     at = _page()
     html = _html(at)
     assert "eks-kpi--hero" in html
-    # The secondary metrics wrap in a grid instead of four narrow columns.
-    assert 'class="eks-kpi-grid"' in html
+    # NPV, IRR and payback share one huvudtal row.
+    assert 'class="eks-kpi-row"' in html
     assert "-52 303" in html and "Ej lönsam" in html
     assert "Under kalkylräntan" in html
-    verdict = at.error[0].value
-    assert verdict.startswith("**Investeringen rekommenderas inte.**  \nNPV = ")
-    assert at.error[0].proto.icon == ":material/cancel:"
+    # The verdict is a negative callout with a computed plain language reason.
+    assert "eks-callout--negative" in html
+    assert "Investeringen rekommenderas inte." in html
+    assert "Kassaflödet behöver öka med cirka" in html
 
 
 def test_base_values_bars_on_tabs_2_to_5():

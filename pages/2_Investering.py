@@ -8,12 +8,14 @@ its current values with a button.
 """
 from __future__ import annotations
 
+import html
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.charts import CHART_SEMANTIC, COLORS, apply_layout, show_chart
+from utils.charts import CHART_SEMANTIC, COLORS, accent_color, apply_layout, show_chart
 from utils.explain import (
     interpret_inflation_tax,
     interpret_monte_carlo,
@@ -21,7 +23,13 @@ from utils.explain import (
     interpret_sensitivity,
 )
 from utils.export import table_range
-from utils.formatting import format_number, format_percent, format_sek, format_years
+from utils.formatting import (
+    display_minus,
+    format_number,
+    format_percent,
+    format_sek,
+    format_years,
+)
 from utils.i18n import t, t_frame
 from utils.investering import (
     annuity,
@@ -70,14 +78,18 @@ from utils.tutor import render_tutor_explanation, tutor_panel
 from utils.ui import (
     APP_UPDATED,
     TOKENS,
+    callout,
     footer_note,
     inject_css,
     kpi_card,
+    module_footer,
     page_header,
     probability_meter,
     render_kpi_grid,
     render_kpi_row,
     render_sidebar,
+    show_amount_caption,
+    underlag_head,
 )
 
 _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -286,13 +298,8 @@ def _render_investering_llm(
 
 # The right-hand slot gets the share popover at the end of the script.
 header_actions = page_header(
-    eyebrow=t("INVESTERINGSBEDÖMNING"),
-    title=t("Investeringsbedömning"),
-    subtitle=(
-        t("Analysera lönsamheten i en investering med NPV, IRR, "
-        "återbetalningstid och annuitetsmetoden. "
-        "Inkluderar känslighetsanalys, inflations- och skattejustering samt Monte Carlo-simulering.")
-    ),
+    eyebrow=t("02 · INVESTERING"),
+    title=t("Lönar sig investeringen?"),
 )
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -356,12 +363,11 @@ with tab1:
         )
     render_scenario_info("inv", desc_key="projekt_beskrivning")
 
-    col_in, col_res = st.columns([1, 2], gap="large")
+    col_in, col_res = st.columns([4, 8], gap="large")
 
-    with col_in:
-        st.markdown(t("**Investeringsparametrar**"))
-
-        st.markdown(t("**Investering**"))
+    with col_in, st.container(key="underlag_inv"):
+        inv_basic_reset_slot = underlag_head()
+        st.html(f'<div class="eks-group-label">{html.escape(t("Investering"))}</div>')
         antal_ar = st.slider(
             t("Antal år"),
             min_value=1,
@@ -378,6 +384,7 @@ with tab1:
             key="inv_initial",
             help=t("Investeringens initialkostnad vid tidpunkt 0"),
         )
+        show_amount_caption(grundinvestering)
 
         kalkylranta = st.slider(
             t("Kalkylränta (%)"),
@@ -399,7 +406,7 @@ with tab1:
             })
             st.session_state.pop("cf_editor_tab1", None)
 
-        st.markdown(t("**Kassaflöden per år**"))
+        st.html(f'<div class="eks-group-label">{html.escape(t("Kassaflöden per år"))}</div>')
         cf_df = st.data_editor(
             st.session_state["inv_cf_df"],
             width="stretch",
@@ -420,7 +427,7 @@ with tab1:
         )
         st.session_state["inv_cf_df"] = cf_df
 
-        st.markdown(t("**Restvärde och rörelsekapital**"))
+        st.html(f'<div class="eks-group-label">{html.escape(t("Restvärde och rörelsekapital"))}</div>')
         restvarde = st.number_input(
             t("Restvärde (kr)"),
             min_value=0.0,
@@ -455,7 +462,7 @@ with tab1:
         )
 
     with col_res:
-        inv_basic_export_slot, inv_basic_reset_slot = results_toolbar()
+        inv_basic_export_slot, _ = results_toolbar()
         operating_flows = [float(v or 0) for v in cf_df["Kassaflöde (kr)"].tolist()]
         cash_flows, total_initial = with_residual_and_working_capital(
             operating_flows, grundinvestering, restvarde, rorelsekapital
@@ -477,14 +484,25 @@ with tab1:
         irr_str = format_percent(irr_val) if irr_val is not None else t("Ej beräkningsbar")
         pb_str = format_years(payback_val) if payback_val is not None else t("Ej återbetald")
 
-        # NPV is the headline on its own row; the three secondary metrics
-        # share the next row, so no value is squeezed into a quarter column.
+        # Huvudtal: NPV, IRR against the discount rate, payback.
         if npv_val > 0:
-            npv_status, npv_tone = t("Lönsam"), "positive"
+            npv_status, npv_tone, npv_glyph = t("Lönsam"), "positive", "▲"
         elif npv_val < 0:
-            npv_status, npv_tone = t("Ej lönsam"), "negative"
+            npv_status, npv_tone, npv_glyph = t("Ej lönsam"), "negative", "▼"
         else:
-            npv_status, npv_tone = t("På gränsen"), "caution"
+            npv_status, npv_tone, npv_glyph = t("På gränsen"), "caution", "!"
+        if irr_val is None:
+            irr_card = kpi_card(t("Internränta (IRR)"), irr_str, delta=t("kalkylränta {0} %", kalkylranta))
+        elif irr_val >= rate:
+            irr_card = kpi_card(
+                t("Internränta (IRR)"), irr_str,
+                status=t("Över kalkylräntan"), status_tone="positive", status_glyph="▲",
+            )
+        else:
+            irr_card = kpi_card(
+                t("Internränta (IRR)"), irr_str,
+                status=t("Under kalkylräntan"), status_tone="negative", status_glyph="▼",
+            )
         render_kpi_row([
             kpi_card(
                 t("Nuvärde (NPV)"),
@@ -492,24 +510,13 @@ with tab1:
                 size="hero",
                 status=npv_status,
                 status_tone=npv_tone,
+                status_glyph=npv_glyph,
             ),
-        ])
-        if irr_val is None:
-            irr_card = kpi_card(t("Internränta (IRR)"), irr_str)
-        elif irr_val >= rate:
-            irr_card = kpi_card(
-                t("Internränta (IRR)"), irr_str,
-                status=t("Över kalkylräntan"), status_tone="positive",
-            )
-        else:
-            irr_card = kpi_card(
-                t("Internränta (IRR)"), irr_str,
-                status=t("Under kalkylräntan"), status_tone="negative",
-            )
-        render_kpi_grid([
             irr_card,
-            kpi_card(t("Återbetalningstid"), pb_str),
-            kpi_card(t("Annuitet"), format_sek(annuitet_val) + t("/år")),
+            kpi_card(
+                t("Återbetalningstid"), pb_str,
+                delta=t("annuitet {0}", format_sek(annuitet_val) + t("/år")),
+            ),
         ])
         if restvarde or rorelsekapital:
             st.caption(
@@ -522,48 +529,51 @@ with tab1:
                 )
             )
 
-        # Recommendation banner: verdict line in bold, the rest unchanged.
+        # Recommendation: a callout with dark text and a plain language
+        # reason. The change in yearly cash flow that would flip the decision
+        # is NPV divided by the sum of the discount factors.
+        _disc_sum = sum(1 / (1 + rate) ** _yr for _yr in range(1, antal_ar + 1))
+        _flip = abs(npv_val) / _disc_sum if _disc_sum else 0.0
+        _flip_text = format_sek(round(_flip, -3) if _flip >= 5_000 else round(_flip, -2))
+        _irr_text = format_percent(irr_val) if irr_val is not None else None
         if npv_val > 0:
-            st.success(
-                _verdict(t(
-                    "Investeringen rekommenderas. NPV = {0}, vilket är positivt vid kalkylräntan {1} %. Investeringen skapar värde utöver avkastningskravet.",
-                    format_sek(npv_val),
-                    kalkylranta,
-                )),
-                icon=":material/check_circle:",
+            _reason = (
+                t("Investeringen ger {0} avkastning och kapitalet kostar {1} %.", _irr_text, kalkylranta)
+                if _irr_text else t("Nuvärdet är positivt vid kalkylräntan {0} %.", kalkylranta)
             )
+            st.html(callout(
+                "positive",
+                t("Investeringen rekommenderas."),
+                _reason + " " + t(
+                    "Nuvärdet är {0}. Kassaflödet kan minska med cirka {1} per år innan beslutet vänder.",
+                    display_minus(format_sek(npv_val)), _flip_text,
+                ),
+            ))
         elif npv_val < 0:
-            if irr_val is not None and irr_val < rate:
-                st.error(
-                    _verdict(t(
-                        "Investeringen rekommenderas inte. NPV = {0}, vilket är negativt vid kalkylräntan {1} %. De diskonterade kassaflödena täcker inte grundinvesteringen vid detta avkastningskrav: kapitalet kostar mer än vad investeringen genererar. Investeringens internränta är {2}, vilket är den högsta kalkylränta investeringen klarar. Med en kalkylränta på högst {3} blir NPV noll, och en lägre kalkylränta än så gör investeringen lönsam. Kan avkastningskravet inte sänkas behöver kassaflödena förbättras eller grundinvesteringen minskas.",
-                        format_sek(npv_val),
-                        kalkylranta,
-                        format_percent(irr_val),
-                        format_percent(irr_val),
-                    )),
-                    icon=":material/cancel:",
-                )
-            else:
-                st.error(
-                    _verdict(t(
-                        "Investeringen rekommenderas inte. NPV = {0}, vilket är negativt vid kalkylräntan {1} %. Kassaflödena räcker inte för att täcka grundinvesteringen oavsett kalkylränta. En lönsam version kräver högre kassaflöden eller en lägre grundinvestering.",
-                        format_sek(npv_val),
-                        kalkylranta,
-                    )),
-                    icon=":material/cancel:",
-                )
-        else:
-            st.info(
-                _verdict(t("Investeringen är precis på gränsen (NPV = 0). Övriga faktorer avgör.")),
-                icon=":material/info:",
+            _reason = (
+                t("Investeringen ger {0} avkastning men kapitalet kostar {1} %.", _irr_text, kalkylranta)
+                if _irr_text else t("Kassaflödena räcker inte för att täcka grundinvesteringen oavsett kalkylränta.")
             )
+            st.html(callout(
+                "negative",
+                t("Investeringen rekommenderas inte."),
+                _reason + " " + t(
+                    "Nuvärdet är {0}. Kassaflödet behöver öka med cirka {1} per år för att vända beslutet.",
+                    display_minus(format_sek(npv_val)), _flip_text,
+                ),
+            ))
+        else:
+            st.html(callout(
+                "caution",
+                t("Investeringen är precis på gränsen."),
+                t("Nuvärdet är noll, så övriga faktorer avgör."),
+            ))
 
         # Bar chart (cash flows) + cumulative discounted line
-        years = list(range(1, antal_ar + 1))
+        years = list(range(0, antal_ar + 1))
         disc_cfs = [cf / (1 + rate) ** t for t, cf in enumerate(cash_flows, 1)]
-        cumulative_disc: list[float] = []
         running = -total_initial
+        cumulative_disc: list[float] = [running]
         for dcf in disc_cfs:
             running += dcf
             cumulative_disc.append(running)
@@ -571,12 +581,13 @@ with tab1:
         fig1 = go.Figure()
         # Neutral navy bars, muted red only for negative years; the
         # cumulative line is a dotted slate series on the right axis.
+        bar_flows = [-total_initial, *cash_flows]
         bar_colors = [
-            COLORS["primary"] if cf >= 0 else CHART_SEMANTIC["negative"] for cf in cash_flows
+            COLORS["primary"] if cf >= 0 else CHART_SEMANTIC["negative"] for cf in bar_flows
         ]
         fig1.add_trace(go.Bar(
             x=years,
-            y=cash_flows,
+            y=bar_flows,
             name=t("Kassaflöde (kr)"),
             marker_color=bar_colors,
             opacity=0.85,
@@ -586,8 +597,8 @@ with tab1:
             y=cumulative_disc,
             name=t("Kumulativt nuvärde (kr)"),
             mode="lines+markers",
-            line=dict(color=TOKENS["text_secondary"], width=2, dash="dot"),
-            marker=dict(color=TOKENS["text_secondary"]),
+            line=dict(color=accent_color(), width=2.5),
+            marker=dict(color=accent_color()),
             yaxis="y2",
         ))
         fig1.add_hline(y=0, line_dash="dot", line_color=CHART_SEMANTIC["reference"], line_width=1)
@@ -608,7 +619,11 @@ with tab1:
             ),
         )
         apply_layout(fig1, title=t("Kassaflöden och kumulativt nuvärde"), height=380)
-        show_chart(fig1)
+        fig1.update_xaxes(dtick=1, title_text=t("År"))
+        show_chart(fig1, summary=t(
+            "Diagram: kumulativt nuvärde från {0} år 0 till {1} år {2}",
+            format_sek(-total_initial), format_sek(cumulative_disc[-1]), antal_ar,
+        ))
 
         disc_pb_txt = (
             t("Diskonterad återbetalningstid: {0}", format_years(payback_disc_val))
@@ -756,7 +771,7 @@ with tab1:
     )
 
     if toolbar_reset(
-        inv_basic_reset_slot, t("Återställ till standardvärden"), key="inv_basic_reset_autosave"
+        inv_basic_reset_slot, t("Återställ"), key="inv_basic_reset_autosave"
     ):
         clear_state("investering_basic")
         st.session_state["_reset_inv_basic"] = True
@@ -1961,4 +1976,5 @@ with tab5:
 # Rendered last (after every save_state) into the header's action slot.
 render_share_link(header_actions)
 
+module_footer("investering")
 st.html(footer_note(updated=APP_UPDATED))
