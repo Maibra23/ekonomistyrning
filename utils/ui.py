@@ -926,6 +926,11 @@ div[data-testid="stHtml"] > .eks-kpi:only-child {
     background: %(marker)s;
 }
 .eks-tape-negative .eks-tape-value { color: %(negative)s; }
+.eks-tape-unknown .eks-tape-value {
+    color: %(brass)s;
+    font-weight: 600;
+    border-bottom: 1px dashed %(brass_line)s;
+}
 .eks-tape-caption {
     font-family: %(font_ui)s;
     font-size: 12px;
@@ -1049,6 +1054,9 @@ div[data-testid="stHtml"] > .eks-kpi:only-child {
     font-family: %(font_ui)s;
     font-size: 13px;
     color: %(text_tertiary)s;
+}
+@media (max-width: 639.98px) {
+    .eks-statement { min-width: 480px; }
 }
 /* Budget step 1 cost fields: two per row, one per row when narrow. */
 .st-key-eks_bud_costs > div { flex: 1 1 130px !important; min-width: 0; }
@@ -2476,10 +2484,9 @@ def calc_tape(
         if kind.startswith("group"):
             items.append(f'<li class="eks-tape-group">{html.escape(label)}</li>')
             continue
-        negative = kind.endswith("-negative")
-        base = kind.removesuffix("-negative")
+        base, _, flag = kind.partition("-")
         base = base if base in _TAPE_KINDS else "item"
-        cls = f"eks-tape-{base}" + (" eks-tape-negative" if negative else "")
+        cls = f"eks-tape-{base}" + (f" eks-tape-{flag}" if flag in ("negative", "unknown") else "")
         op_text = html.escape(op) if op else "&nbsp;"
         items.append(
             f'<li class="{cls}"><span class="eks-tape-op" aria-hidden="true">{op_text}</span>'

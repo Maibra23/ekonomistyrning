@@ -118,6 +118,7 @@ class TestResponsiveSidebarCss:
     def test_header_restored_on_mobile(self):
         from utils.ui import GLOBAL_CSS
 
-        mobile_idx = GLOBAL_CSS.find("@media (max-width: 767.98px)")
+        # Below 1,024 px the sidebar lives in Streamlit's drawer.
+        mobile_idx = GLOBAL_CSS.find("@media (max-width: 1023.98px)")
         assert mobile_idx != -1
         assert GLOBAL_CSS.find('header[data-testid="stHeader"]', mobile_idx) != -1

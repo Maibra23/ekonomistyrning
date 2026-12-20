@@ -147,5 +147,8 @@ def test_abc_chain_lists_rates_and_products():
 
 
 def test_chain_html_escapes_text():
-    out = chain_html([("<b>x</b>", [("box", "<i>", "1 kr", "input")])])
+    out = chain_html([
+        ("första", [("box", "a", "1 kr", "input")]),
+        ("<b>x</b>", [("box", "<i>", "1 kr", "input")]),
+    ])
     assert "<b>x</b>" not in out and "&lt;b&gt;" in out and "&lt;i&gt;" in out

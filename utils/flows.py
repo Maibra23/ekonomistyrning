@@ -279,6 +279,8 @@ def chain_html(
             if kind == "grand":
                 total_at = len(tape)
                 tape.append((op_sym, label, value, "total"))
+            elif kind == "unknown":
+                tape.append((op_sym, label, value, "item-unknown"))
             elif kind in ("total", "negative"):
                 suffix = "-negative" if kind == "negative" else ""
                 tape.append((op_sym, label, value, "subtotal" + suffix))

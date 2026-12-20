@@ -42,7 +42,7 @@ def test_every_template_has_a_working_visual(cluster, template, diff):
         for value in hidden:
             if value:
                 assert value in solution_view
-        assert "?" in question_view and "eks-chain-unknown" in question_view
+        assert "?" in question_view and "eks-tape-unknown" in question_view
         assert visual_chart(visual) is not None
 
 
@@ -97,11 +97,11 @@ def test_quiz_page_shows_question_diagram_then_solution(monkeypatch):
     q = at.session_state["quiz_current"]
     assert "visual" in q
     body = _html(at)
-    assert "eks-chain-box eks-chain-unknown" in body
+    assert "eks-tape-unknown" in body
     at.number_input(key="quiz_answer_num").set_value(float(q["ratt_svar"])).run()
     at.button(key="quiz_submit").click().run()
     assert not at.exception, [e.message for e in at.exception]
     body = _html(at)
-    assert "eks-chain-box eks-chain-unknown" not in body
-    assert "eks-chain-box eks-chain-total" in body or "eks-chain-box eks-chain-negative" in body
+    assert "eks-tape-unknown" not in body
+    assert "eks-tape-total" in body
     assert len(at.get("plotly_chart")) >= 1

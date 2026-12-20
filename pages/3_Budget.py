@@ -282,15 +282,15 @@ def _income_vs_costs_figure(resultat_df: pd.DataFrame) -> go.Figure:
         x=[t("Intäkter")], y=[values.get("Försäljning", 0.0)],
         name=t("Försäljning"), marker_color=COLORS["primary"],
     ))
-    # Seven cost posts, one colour each: the five non-primary categorical
-    # colours plus two greys (the palette has no green or red, which mean
-    # profit and loss here).
+    # Seven cost posts, one colour each: the four non-primary categorical
+    # colours, the brass accent and two neutral tones (the palette has no
+    # green or red, which mean profit and loss here).
     cost_colors = {
         "Rörliga kostnader": PALETTE[1],
         "Personalkostnader": PALETTE[2],
         "Lokalkostnader": PALETTE[3],
         "Avskrivningar": PALETTE[4],
-        "Övriga kostnader": PALETTE[5],
+        "Övriga kostnader": COLORS["accent"],
         "Finansiella kostnader": TOKENS["reference"],
         "Skatt": TOKENS["text_tertiary"],
     }

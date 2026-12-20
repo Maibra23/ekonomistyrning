@@ -94,7 +94,8 @@ def test_show_chart_passes_shared_config():
 def test_semantic_palette_and_colors_compat():
     assert charts.CHART_SEMANTIC["positive"] == TOKENS["positive"]
     assert charts.CHART_SEMANTIC["reference"] == TOKENS["reference"]
-    assert charts.COLORS["primary_light"] in CHART_CATEGORICAL
+    # Totals and the answer series use the brass accent (CHART_ACCENT).
+    assert charts.COLORS["primary_light"] == charts.CHART_ACCENT
     assert {"primary", "success"} <= set(charts.COLORS)
 
 
@@ -114,4 +115,7 @@ def test_show_chart_without_title_draws_no_heading():
     fake_st = MagicMock()
     with patch.dict("sys.modules", {"streamlit": fake_st}):
         charts.show_chart(charts.apply_layout(_bar_fig()))
-    fake_st.html.assert_not_called()
+    # Only the screen reader summary is drawn, never a visible heading.
+    drawn = " ".join(str(c.args[0]) for c in fake_st.html.call_args_list)
+    assert "eks-chart-title" not in drawn
+    assert "eks-sr-only" in drawn
