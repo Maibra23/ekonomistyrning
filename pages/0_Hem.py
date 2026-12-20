@@ -1,4 +1,4 @@
-"""Landing page for Ekonomistyrning Sandbox.
+"""Landing page for Ekonomistyrning.
 
 Default page of the st.navigation router in streamlit_app.py (which calls
 st.set_page_config). Shows the hero block, module overview, and pipeline steps.

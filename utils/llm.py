@@ -5,7 +5,7 @@ session limits, and grounding verification.
 
 The huggingface_hub import is at module scope so the module loads even
 when the library is missing in tests; runtime errors surface clearly.
-See docs/PRD.md section 7 and METHODOLOGY.md section 6 for the full design.
+See docs/METHODOLOGY.md section 6 for the full design.
 """
 from __future__ import annotations
 

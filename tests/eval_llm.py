@@ -8,7 +8,7 @@ Run with:
 
 Requires HF_TOKEN in environment or .streamlit/secrets.toml.
 
-See docs/PRD.md section 14 and docs/METHODOLOGY.md section 6.10.
+See docs/METHODOLOGY.md section 6.10.
 """
 from __future__ import annotations
 
@@ -308,7 +308,7 @@ def print_random_samples(results: dict, n_per_module: int = 3) -> None:
 
 if __name__ == "__main__":
     print("LLM Evaluation Harness")
-    print("Project: Ekonomistyrning Sandbox")
+    print("Project: Ekonomistyrning")
     print(f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M')}")
 
     results = run_evaluation(verbose=True)

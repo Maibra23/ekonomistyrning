@@ -1,12 +1,12 @@
 [project]
-name = "ekonomistyrning-sandbox"
-version = "0.3.0"
-description = "Interaktiv övningsmiljö för svensk ekonomistyrning (Streamlit + Qwen3)"
-requires-python = ">=3.11"
+name = "ekonomistyrning"
+version = "1.0.0"
+description = "Svensk övningsmiljö i ekonomistyrning: kalkylering, investering, budget och avvikelseanalys med dina egna siffror"
+requires-python = ">=3.12"
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 extend-exclude = ["__pycache__", ".venv"]
 
 [tool.ruff.lint]
@@ -30,7 +30,7 @@ ignore = [
 "utils/ui.py" = ["UP031"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 files = ["utils"]
 # Pragmatic baseline: full annotations are enforced where they exist;
 # third-party stubs (streamlit, plotly, hf-hub) are not required.

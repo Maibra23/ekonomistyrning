@@ -1,4 +1,4 @@
-# Page Walkthrough — Ekonomistyrning Sandbox
+# Page Walkthrough — Ekonomistyrning
 
 A guide to every page in the app: what the user sees, every interactive
 element, what gets computed and how the result is displayed. Swedish names

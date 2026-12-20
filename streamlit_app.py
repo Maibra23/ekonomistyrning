@@ -1,4 +1,4 @@
-"""Router for Ekonomistyrning Sandbox.
+"""Router for Ekonomistyrning.
 
 Entry point of the Streamlit multipage app. Registers every page with
 ``st.navigation`` (grouped, URL paths kept stable for share links). The
@@ -10,7 +10,7 @@ from __future__ import annotations
 import streamlit as st
 
 st.set_page_config(
-    page_title="Ekonomistyrning Sandbox",
+    page_title="Ekonomistyrning",
     page_icon=None,
     layout="wide",
     initial_sidebar_state="auto",

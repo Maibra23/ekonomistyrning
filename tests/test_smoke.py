@@ -1,4 +1,4 @@
-"""Smoke tests for the Ekonomistyrning Sandbox.
+"""Smoke tests for the Ekonomistyrning.
 
 Exercises main functions in every utils module with realistic inputs,
 verifies all pages import without error (via importlib), and runs every
