@@ -42,7 +42,7 @@ The Live column is filled in after Streamlit Community Cloud has redeployed `mai
 | Difference | Intended |
 | --- | --- |
 | New hero "Från kalkyl till uppföljning, med dina egna siffror." with a live calculation tape and the AVSTÄMT stamp | Yes |
-| Proof strip: 17 calculation methods, 5 modules, 3 384 tests, SV / EN | Yes |
+| Proof strip: 17 calculation methods, 5 modules, 3 389 tests, SV / EN | Yes |
 | The cycle as four cards with "Öppna" links and the return line; the knowledge test as a dark card | Yes |
 | Workflow list and "Om appen" expander removed; privacy moved to its own page | Yes |
 

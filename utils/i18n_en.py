@@ -1564,4 +1564,5 @@ EN: dict[str, str] = {
     "Handledaren svarade inte.": "The tutor did not respond.",
     "Förklaringstjänsten kunde inte nås just nu, så här visas grundförklaringen med dina egna siffror. Försök igen om en stund.": "The explanation service could not be reached right now, so the basic explanation with your own numbers is shown. Try again in a moment.",
     "Försök igen": "Try again",
+    "Vad skiljer budget från resultaträkning och balansräkning?": "How does a budget differ from the income statement and balance sheet?",
 }

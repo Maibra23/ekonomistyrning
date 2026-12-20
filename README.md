@@ -1,8 +1,8 @@
 # Ekonomistyrning
 
 ![CI](https://github.com/Maibra23/ekonomistyrning/actions/workflows/ci.yml/badge.svg)
-![Tester](https://img.shields.io/badge/tester-__TESTS__-1B2433)
-![Täckning](https://img.shields.io/badge/t%C3%A4ckning-__COVERAGE__%25-1D6B44)
+![Tester](https://img.shields.io/badge/tester-3389-1B2433)
+![Täckning](https://img.shields.io/badge/t%C3%A4ckning-91%25-1D6B44)
 ![Python](https://img.shields.io/badge/python-3.12-4F6D8F)
 
 > **In English.** A Swedish learning app for management accounting: product costing, investment appraisal, budgeting and variance analysis.
@@ -74,7 +74,7 @@ Kalkylatorerna i `utils/` importerar inte Streamlit och testas fristående. Hand
 
 ## Kvalitet
 
-* **__TESTS__ automatiska tester** med pytest, bland annat handräknade exempel för varje formel, sidtester med Streamlits AppTest på svenska och engelska, kontrastkrav för varje färgtoken och kontroller av tabellernas regler.
+* **3 389 automatiska tester** med pytest, bland annat handräknade exempel för varje formel, sidtester med Streamlits AppTest på svenska och engelska, kontrastkrav för varje färgtoken och kontroller av tabellernas regler.
 * **CI** kör ruff, mypy och hela testsviten på Python 3.12 vid varje push.
 * **Webbläsarscenarier.** Före release öppnar REA varje sida i en riktig webbläsare vid 1 440 och 390 px bredd, klickar igenom alla flikar och steg och sparar skärmbild, tillgänglighetsträd, konsolfel och sidfel. Jämförelsen före och efter finns i [qa/REPORT.md](qa/REPORT.md).
 * Formler och antaganden beskrivs i [docs/METHODOLOGY.md](docs/METHODOLOGY.md) och kända begränsningar i [docs/LIMITATIONS.md](docs/LIMITATIONS.md).

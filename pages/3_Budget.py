@@ -264,7 +264,7 @@ def _set_bud_step(step: int) -> None:
 # Hover tooltip clarifying budget (plan) vs. resultaträkning/balansräkning (utfall)
 st.html(
     info_tooltip(
-        t("Budget vs. resultaträkning/balansräkning – vad är skillnaden?"),
+        t("Vad skiljer budget från resultaträkning och balansräkning?"),
         t(BUDGET_VS_RAKNING_HELP),
     )
 )
