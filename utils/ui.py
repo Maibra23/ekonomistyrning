@@ -826,6 +826,8 @@ div[data-testid="stHtml"] > .eks-kpi:only-child {
     padding: 0;
     min-height: 0;
     font-size: 13px;
+    white-space: normal;
+    align-items: baseline;
 }
 /* === Module footer === */
 .st-key-eks_modnav {
