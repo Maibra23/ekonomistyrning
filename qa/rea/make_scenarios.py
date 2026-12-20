@@ -33,10 +33,12 @@ PAGES: dict[str, tuple[str, list[tuple[str, dict]]]] = {
             ("tab_jamforelse", {"kind": "role", "role": "tab", "name": "Jämförelse"}),
         ],
     ),
+    # Since v1.0 the stepper buttons are the steps (one shown at a time).
     "budget": (
         "Budget",
         [
-            ("steg4", {"kind": "css", "selector": "summary:has-text('Steg 4')"}),
+            (f"steg{n}", {"kind": "css", "selector": f".st-key-eks_stepper_{n} button:visible >> nth=0"})
+            for n in (2, 3, 4, 5)
         ],
     ),
     "standardkostnad": (

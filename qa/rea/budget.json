@@ -17,16 +17,58 @@
       "duration_ms": 3000
     },
     {
+      "step_id": "steg2",
+      "action": "click",
+      "locator": {
+        "kind": "css",
+        "selector": ".st-key-eks_stepper_2 button:visible >> nth=0"
+      },
+      "timeout_ms": 20000
+    },
+    {
+      "step_id": "steg2_settle",
+      "action": "wait_for_timeout",
+      "duration_ms": 2500
+    },
+    {
+      "step_id": "steg3",
+      "action": "click",
+      "locator": {
+        "kind": "css",
+        "selector": ".st-key-eks_stepper_3 button:visible >> nth=0"
+      },
+      "timeout_ms": 20000
+    },
+    {
+      "step_id": "steg3_settle",
+      "action": "wait_for_timeout",
+      "duration_ms": 2500
+    },
+    {
       "step_id": "steg4",
       "action": "click",
       "locator": {
         "kind": "css",
-        "selector": "summary:has-text('Steg 4')"
+        "selector": ".st-key-eks_stepper_4 button:visible >> nth=0"
       },
       "timeout_ms": 20000
     },
     {
       "step_id": "steg4_settle",
+      "action": "wait_for_timeout",
+      "duration_ms": 2500
+    },
+    {
+      "step_id": "steg5",
+      "action": "click",
+      "locator": {
+        "kind": "css",
+        "selector": ".st-key-eks_stepper_5 button:visible >> nth=0"
+      },
+      "timeout_ms": 20000
+    },
+    {
+      "step_id": "steg5_settle",
       "action": "wait_for_timeout",
       "duration_ms": 2500
     }

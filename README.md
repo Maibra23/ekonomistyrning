@@ -1,96 +1,103 @@
 # Ekonomistyrning
 
 ![CI](https://github.com/Maibra23/ekonomistyrning/actions/workflows/ci.yml/badge.svg)
+![Tester](https://img.shields.io/badge/tester-__TESTS__-1B2433)
+![Täckning](https://img.shields.io/badge/t%C3%A4ckning-__COVERAGE__%25-1D6B44)
+![Python](https://img.shields.io/badge/python-3.12-4F6D8F)
 
-**En interaktiv övningsmiljö i ekonomistyrning: mata in dina egna siffror och se varje beräkning, diagram och slutsats växa fram direkt.**
+> **In English.** A Swedish learning app for management accounting: product costing, investment appraisal, budgeting and variance analysis.
+> Change a number and every result, chart and reconciliation is recalculated, with each step shown in a ledger style layout.
+> Interface in Swedish and English, Excel export in every module, an optional AI tutor with cost caps.
 
-**[Öppna appen →](https://ekonomistyrning-bqnmaqfp9z6oeh7pv6zuil.streamlit.app)**
+Ekonomistyrning är en övningsmiljö där du räknar med dina egna siffror och ser varje steg från kalkyl till uppföljning redovisat.
 
-*An interactive practice environment for management accounting: product costing, investment appraisal, budgeting and variance analysis, with every calculation shown step by step. Interface in Swedish and English.*
+**[Öppna appen](https://ekonomistyrning-bqnmaqfp9z6oeh7pv6zuil.streamlit.app)**
 
-![Startsidan med de fem modulerna](docs/images/startsida.png)
-*Startsidan: fem moduler som följer ekonomistyrningens kretslopp, från kalkyl till uppföljning.*
+![Ett ändrat materialpris flödar genom kalkylremsan till självkostnad och pris](docs/images/demo.gif)
 
----
+## Fem moduler i kretsloppet
 
-## Vad är det här?
+| Nr | Modul | Frågan modulen besvarar | Metoder |
+| --- | --- | --- | --- |
+| 01 | Kalkylering | Vad kostar produkten, och vad ska den kosta? | Självkostnad med påläggsmetoden, bidragskalkyl med nollpunkt, ABC-kalkyl |
+| 02 | Investering | Lönar sig investeringen? | Nuvärde, internränta, återbetalning, annuitet, känslighet, inflation och skatt, Monte Carlo |
+| 03 | Budget | Går budgeten ihop? | Resultat, likviditet och balans som T-konto, nyckeltal, månadsbudget |
+| 04 | Avvikelseanalys | Var uppstod avvikelserna? | Volym, pris och effektivitet per kostnadsslag, fasta omkostnader, regression, styrdiagram |
+| 05 | Kunskapstest | Hur säker är du på metoderna? | Frågor vars facit räknas fram av appens kalkylatorer, med lösning steg för steg |
 
-Ekonomistyrning lärs ofta från statiska räkneexempel: en uppgift, ett facit, och sedan nästa. Den här appen gör metoderna levande. Du ändrar en siffra och ser direkt hur självkostnaden, nuvärdet eller budgeten förändras, med hela uträkningen redovisad med dina egna tal.
+![Kalkylering med underlag, huvudtal, kalkylremsa och kostnadssammanställning](docs/images/kalkylering.png)
 
-Appen riktar sig till studenter i företagsekonomi och till alla som vill förstå hur kalkylering, investeringsbedömning, budgetering och avvikelseanalys hänger ihop i praktiken.
+## Ett räknat exempel
 
-## Så fungerar det
+Ett företag tillverkar 5 000 enheter. Direkt material kostar 850 kr och direkt lön 320 kr per styck. Påläggen är 25 % materialomkostnad, 80 % tillverkningsomkostnad, 12 % administrationsomkostnad och 8 % försäljningsomkostnad, och vinstpålägget är 15 %.
 
-1. **Välj en modul** i menyn, eller börja från ett genererat exempelföretag på nivån Lätt, Medel eller Svår.
-2. **Ange dina siffror.** Varje ändring räknas om direkt.
-3. **Läs resultatet.** Nyckeltal, diagram, hela formeln med dina siffror och en tolkning i klartext av vad resultatet betyder.
-4. **Ta det vidare.** Exportera till Excel med diagram, eller dela en länk som öppnar exakt samma kalkyl.
-5. **Testa dig själv** i kunskapstestet, där svaren räknas fram av appens egna kalkylatorer och lösningen visas steg för steg.
+Kalkylremsan visar tillverkningskostnaden 1 638,50 kr, självkostnaden **1 966,20 kr per styck** och priset **2 261,13 kr**. Appen stämmer av remsan mot kalkylatorn och stämplar den AVSTÄMT. Höjer du materialet till 935 kr markeras fältet, huvudtalen räknas om och anteckningen visar hur mycket självkostnaden ändrades mot förra värdet.
 
-## Modulerna
+Samma princip gäller i investeringsmodulen. En maskin för 1 000 000 kr som ger 250 000 kr per år i fem år har nuvärdet −52 303 kr vid 10 % kalkylränta. Rekommendationen förklarar att maskinen ger 7,9 % avkastning medan kapitalet kostar 10 %, och att kassaflödet behöver öka med cirka 14 000 kr per år för att vända beslutet.
 
-| Modul | Vad du räknar på |
-|-------|------------------|
-| **Kalkylering** | Självkostnadskalkyl med påläggsmetoden och prissättning, bidragskalkyl med nollpunkt och känslighetstabell, ABC-kalkyl jämförd med traditionell fördelning |
-| **Investering** | NPV, IRR, återbetalningstid och annuitet med restvärde och rörelsekapital, NPV-profil, känslighetsanalys med tornadodiagram, inflation och skatt, Monte Carlo-simulering och jämförelse av två alternativ |
-| **Budget** | Resultat-, likviditets- och balansbudget som alltid går ihop, nyckeltal och likviditetsbudget per månad med säsongsprofil |
-| **Standardkostnadsanalys** | Volym-, pris- och effektivitetsavvikelser för flera kostnadsslag samt budget- och volymavvikelse för fasta omkostnader |
-| **Kunskapstest** | Obegränsat med frågor vars svar räknas fram av kalkylatorerna, med lösning steg för steg och progression per ämnesområde |
+![Budgetens balansbudget som T-konto med stämpeln I BALANS](docs/images/budget.png)
 
-## Två exempel
+## Så hänger delarna ihop
 
-### Exempel 1: Vad kostar en produkt, och vad ska den kosta?
+```mermaid
+flowchart LR
+    subgraph Sidor["pages/"]
+        H[Hem] --> K[Kalkylering]
+        K --> I[Investering] --> B[Budget] --> A[Avvikelseanalys]
+        A -. underlag .-> K
+        Q[Kunskapstest]
+    end
+    subgraph Kalkylatorer["utils/ (rena funktioner)"]
+        KC[kalkyl.py]
+        IC[investering.py]
+        BC[budget.py]
+        SC[standardkost.py]
+        QG[quiz_generator.py]
+    end
+    K --> KC
+    I --> IC
+    B --> BC
+    A --> SC
+    Q --> QG
+    subgraph Handledare["utils/llm.py"]
+        R1[Qwen3 14B via DeepInfra] -->|svarar inte| R2[Qwen3 14B via NextBit]
+        R2 -->|svarar inte| R3[Qwen3 Next 80B via DeepInfra]
+        CAP[Tak: 50 anrop per session, dagsbudget på servern]
+    end
+    K & I & B & A -->|förklaring och frågor| Handledare
+    Handledare -->|svar kontrolleras mot beräknade tal| K
+    K & I & B & A --> X[Excelexport, export.py]
+    UI[ui.py: tokens, remsa, T-konto, stämpel] --> Sidor
+```
 
-Ett företag tillverkar 5 000 enheter. Du anger:
+Kalkylatorerna i `utils/` importerar inte Streamlit och testas fristående. Handledaren beskriver bara tal som redan är beräknade, och allt fungerar utan den.
 
-- direkt material 850 kr och direkt lön 320 kr per styck
-- påläggen: materialomkostnad 25 %, tillverkningsomkostnad 80 %, administrationsomkostnad 12 % och försäljningsomkostnad 8 %
-- ett vinstpålägg på 15 %
+## Kvalitet
 
-Appen visar:
+* **__TESTS__ automatiska tester** med pytest, bland annat handräknade exempel för varje formel, sidtester med Streamlits AppTest på svenska och engelska, kontrastkrav för varje färgtoken och kontroller av tabellernas regler.
+* **CI** kör ruff, mypy och hela testsviten på Python 3.12 vid varje push.
+* **Webbläsarscenarier.** Före release öppnar REA varje sida i en riktig webbläsare vid 1 440 och 390 px bredd, klickar igenom alla flikar och steg och sparar skärmbild, tillgänglighetsträd, konsolfel och sidfel. Jämförelsen före och efter finns i [qa/REPORT.md](qa/REPORT.md).
+* Formler och antaganden beskrivs i [docs/METHODOLOGY.md](docs/METHODOLOGY.md) och kända begränsningar i [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
-- **självkostnad 1 966,20 kr per styck** och 9 831 000 kr totalt, med varje påläggssteg redovisat
-- **föreslaget pris 2 261,13 kr**, en vinst på 294,93 kr per styck och en vinstmarginal på 13,0 %
-- varför marginalen (räknad på priset) blir lägre än pålägget (räknat på självkostnaden)
+## Kör lokalt
 
-![Kalkylering med självkostnad, föreslaget pris och nyckeltal](docs/images/kalkylering.png)
-*Kalkylering: indata till vänster, resultatet till höger. Varje ändring räknas om direkt.*
+```bash
+git clone https://github.com/Maibra23/ekonomistyrning.git
+cd ekonomistyrning
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+streamlit run streamlit_app.py
+pytest
+```
 
-### Exempel 2: Är investeringen lönsam?
+Handledaren kräver en `HF_TOKEN` i miljön eller i `.streamlit/secrets.toml`. Utan token fungerar alla beräkningar, diagram, exporter och grundförklaringar. En container finns också: `docker build -t ekonomistyrning .` och `docker run -p 8501:8501 -e HF_TOKEN=... ekonomistyrning`.
 
-En maskin kostar 1 000 000 kr och ger 250 000 kr per år i fem år. Kalkylräntan är 10 %.
+Jobbet som håller den publicerade appen vaken kräver att `APP_URL` är satt som repository secret i GitHub.
 
-Appen visar:
+## Integritet
 
-- **NPV −52 303 kr**, så investeringen är inte lönsam
-- **IRR 7,9 %**, under kalkylräntan
-- återbetalningstid 4,0 år
-- en förklaring i klartext av varför, och vad som skulle krävas för att vända beslutet
-
-Ändra sedan förutsättningarna: höj kassaflödet till 300 000 kr per år och lägg till ett restvärde på 100 000 kr. Då blir **NPV +199 328 kr** och **IRR 17,2 %**, och investeringen blir lönsam. Känslighetsanalysen och tornadodiagrammet visar vilken parameter som avgör mest, och Monte Carlo-simuleringen visar hur sannolikt det är att NPV blir positiv när kassaflödena varierar.
-
-![Investeringsbedömning med NPV, IRR och rekommendation](docs/images/investering.png)
-*Investeringsbedömning: NPV, IRR, återbetalningstid och annuitet, med en tydlig rekommendation och motivering.*
-
-## Funktioner i korthet
-
-- Svenskt och engelskt gränssnitt
-- Ljust och mörkt tema
-- Fungerar på mobil, surfplatta och dator
-- Excel-export i alla moduler, med företagsnamn och diagram
-- Delbara länkar: alla inmatningar ligger i webbadressen
-- Genererade exempelföretag på tre svårighetsnivåer, som kan följa med mellan modulerna
-- Monte Carlo-simulering med upp till 50 000 iterationer
-- Inga konton och ingen inloggning
-
-## Byggd med
-
-Python, Streamlit, Plotly, pandas, NumPy och SciPy. Beräkningarna täcks av en omfattande automatiserad testsvit som körs vid varje ändring, och alla formler och antaganden finns beskrivna i [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
-
-## Ansvarsfriskrivning
-
-Appen är ett fristående övningsverktyg. Alla exempelföretag är fiktiva och alla siffror är konstruerade för övning. Appen är inte kopplad till någon lärobok eller något förlag.
+Appen har inga konton och sparar inga personuppgifter. När handledaren används skickas dina siffror och frågor till Hugging Face Inference Providers och behandlas av DeepInfra eller NextBit. Delningslänkar innehåller dina siffror i adressen. Läs mer på sidan Integritet i appen. Alla exempelföretag är fiktiva och appen är inte kopplad till någon lärobok.
 
 ## Licens
 
-MIT
+MIT, se [LICENSE](LICENSE). Typsnitten Newsreader och IBM Plex används under SIL Open Font License, se [static/fonts/OFL.txt](static/fonts/OFL.txt).
