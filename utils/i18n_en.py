@@ -1561,4 +1561,7 @@ EN: dict[str, str] = {
     "Öppen källkod": "Open source",
     "05 · KUNSKAPSTEST": "05 · KNOWLEDGE TEST",
     "Hur säker är du på metoderna?": "How confident are you with the methods?",
+    "Handledaren svarade inte.": "The tutor did not respond.",
+    "Förklaringstjänsten kunde inte nås just nu, så här visas grundförklaringen med dina egna siffror. Försök igen om en stund.": "The explanation service could not be reached right now, so the basic explanation with your own numbers is shown. Try again in a moment.",
+    "Försök igen": "Try again",
 }

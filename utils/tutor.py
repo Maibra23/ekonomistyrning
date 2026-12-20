@@ -125,7 +125,18 @@ def render_tutor_explanation(
 
     # --- Render cached text first if we have a fresh one ---
     if is_fresh and cached_text:
-        if cached_offline:
+        if cached_offline and is_llm_available():
+            # The service is configured but the call failed: say so and
+            # offer a retry (the button below is labelled "Försök igen").
+            from utils.ui import callout
+
+            st.html(callout(
+                "caution",
+                t("Handledaren svarade inte."),
+                t("Förklaringstjänsten kunde inte nås just nu, så här visas "
+                  "grundförklaringen med dina egna siffror. Försök igen om en stund."),
+            ))
+        elif cached_offline:
             # Drawn here, not where the fallback was made: that run ends in
             # st.rerun(), which would wipe the badge before anyone saw it.
             st.html(
@@ -156,6 +167,8 @@ def render_tutor_explanation(
 
     # --- The button ---
     label = update_label if cached_text is not None else button_label
+    if is_fresh and cached_offline and is_llm_available():
+        label = "Försök igen"
     btn_col, info_col = st.columns([1, 3])
     with btn_col:
         clicked = st.button(
