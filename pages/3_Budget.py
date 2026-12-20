@@ -88,6 +88,7 @@ from utils.ui import (
     render_kpi_grid,
     render_kpi_row,
     render_sidebar,
+    show_amount_caption,
     stamp,
     stepper_controls,
     t_account,
@@ -447,6 +448,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
             key="inp_forsaljning",
             help=t("Budgeterad total försäljning för perioden"),
         )
+        show_amount_caption(forsaljning)
         st.session_state["bud_forsaljning"] = forsaljning
 
         st.markdown(t("**Kostnader**"))
@@ -465,6 +467,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
                 key="inp_rorliga",
                 help=t("Rörliga kostnader (material, varor, etc.)"),
             )
+            show_amount_caption(rorliga)
             st.session_state["bud_rorliga"] = rorliga
             lokal = st.number_input(
                 t("Lokalkostnader (kr)"),
@@ -475,6 +478,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
                 key="inp_lokal",
                 help=t("Hyra, el, uppvärmning"),
             )
+            show_amount_caption(lokal)
             st.session_state["bud_lokal"] = lokal
             ovriga = st.number_input(
                 t("Övriga kostnader (kr)"),
@@ -485,6 +489,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
                 key="inp_ovriga",
                 help=t("Övriga externa kostnader"),
             )
+            show_amount_caption(ovriga)
             st.session_state["bud_ovriga"] = ovriga
         with cost_right:
             personal = st.number_input(
@@ -496,6 +501,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
                 key="inp_personal",
                 help=t("Löner, sociala avgifter, pensioner"),
             )
+            show_amount_caption(personal)
             st.session_state["bud_personal"] = personal
             avskrivningar = st.number_input(
                 t("Avskrivningar (kr)"),
@@ -506,6 +512,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
                 key="inp_avskrivningar",
                 help=t("Planmässiga avskrivningar på anläggningstillgångar"),
             )
+            show_amount_caption(avskrivningar)
             st.session_state["bud_avskrivningar"] = avskrivningar
             finansiella = st.number_input(
                 t("Finansiella kostnader (kr)"),
@@ -516,6 +523,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
                 key="inp_finansiella",
                 help=t("Räntor på lån och krediter"),
             )
+            show_amount_caption(finansiella)
             st.session_state["bud_finansiella"] = finansiella
 
         skattesats = st.number_input(
@@ -524,7 +532,7 @@ with st.expander(t("Steg 1: Resultatbudget"), expanded=True):
             max_value=100.0,
             value=float(st.session_state["bud_skattesats"]),
             step=0.1,
-            format="%.1f",
+            format="%g",
             key="inp_skattesats",
             help=t("Bolagsskattesats (standard 20,6 %)"),
         )
@@ -650,6 +658,7 @@ with st.expander(t("Steg 2: Likviditetsbudget"), expanded=True):
             key="inp_opening_cash",
             help=t("Ingående balans för likvida medel"),
         )
+        show_amount_caption(opening_cash)
         st.session_state["bud_opening_cash"] = opening_cash
 
         st.markdown(t("**Rörelsekapital (dagar)**"))
@@ -699,6 +708,7 @@ with st.expander(t("Steg 2: Likviditetsbudget"), expanded=True):
             key="inp_investeringar",
             help=t("Planerade investeringar i anläggningstillgångar (utflöde)"),
         )
+        show_amount_caption(investeringar_belopp)
         st.session_state["bud_investeringar"] = investeringar_belopp
 
         finansiering_belopp = st.number_input(
@@ -709,6 +719,7 @@ with st.expander(t("Steg 2: Likviditetsbudget"), expanded=True):
             key="inp_finansiering",
             help=t("Nettoupplåning av lån (positivt = inflöde, negativt = amortering)"),
         )
+        show_amount_caption(finansiering_belopp)
         st.session_state["bud_finansiering"] = finansiering_belopp
 
     with col_res2:
@@ -847,6 +858,7 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
             key="inp_ob_anlaggning",
             help=t("Ingående balans för anläggningstillgångar"),
         )
+        show_amount_caption(ob_anlaggning)
         st.session_state["bud_ob_anlaggning"] = ob_anlaggning
 
         ob_lager = st.number_input(
@@ -858,6 +870,7 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
             key="inp_ob_lager",
             help=t("Ingående balans för lager"),
         )
+        show_amount_caption(ob_lager)
         st.session_state["bud_ob_lager"] = ob_lager
 
         ob_kundfordringar = st.number_input(
@@ -869,6 +882,7 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
             key="inp_ob_kundfordringar",
             help=t("Ingående balans för kundfordringar"),
         )
+        show_amount_caption(ob_kundfordringar)
         st.session_state["bud_ob_kundfordringar"] = ob_kundfordringar
 
         # Sync likvida medel IB from Step 2 opening cash to avoid mismatches
@@ -888,6 +902,7 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
             key="inp_ob_eget_kapital",
             help=t("Ingående balans för eget kapital"),
         )
+        show_amount_caption(ob_eget_kapital)
         st.session_state["bud_ob_eget_kapital"] = ob_eget_kapital
 
         ob_langsiktiga = st.number_input(
@@ -899,6 +914,7 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
             key="inp_ob_langsiktiga",
             help=t("Ingående balans för långsiktiga skulder (banklån etc.)"),
         )
+        show_amount_caption(ob_langsiktiga)
         st.session_state["bud_ob_langsiktiga"] = ob_langsiktiga
 
         ob_leverantorsskulder = st.number_input(
@@ -910,6 +926,7 @@ with st.expander(t("Steg 3: Balansbudget"), expanded=True):
             key="inp_ob_leverantorsskulder",
             help=t("Ingående balans för leverantörsskulder"),
         )
+        show_amount_caption(ob_leverantorsskulder)
         st.session_state["bud_ob_leverantorsskulder"] = ob_leverantorsskulder
 
         # Same figures as in steg 1 and 2, carried in read-only: entering
@@ -1288,7 +1305,7 @@ with st.expander(t("Steg 4: Budget per månad, säsong och periodiseringar"), ex
             column_config={
                 "Månad": st.column_config.TextColumn(t("Månad")),
                 "Andel (%)": st.column_config.NumberColumn(
-                    t("Andel (%)"), min_value=0.0, max_value=100.0, format="%.1f"
+                    t("Andel (%)"), min_value=0.0, max_value=100.0, format="localized"
                 ),
             },
         )
@@ -1339,6 +1356,7 @@ with st.expander(t("Steg 4: Budget per månad, säsong och periodiseringar"), ex
             key="inp_forutbetalt",
             help=t("Den del av övriga kostnader som betalas för hela året i januari, till exempel försäkringar och licenser. Kostnaden fördelas med en tolftedel per månad."),
         )
+        show_amount_caption(forutbetalt)
         st.session_state["bud_forutbetalt"] = forutbetalt
         if forutbetalt > ovriga:
             st.caption(

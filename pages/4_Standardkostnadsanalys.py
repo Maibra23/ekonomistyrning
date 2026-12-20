@@ -76,6 +76,7 @@ from utils.ui import (
     page_header,
     render_kpi_row,
     render_sidebar,
+    show_amount_caption,
     stamp,
     variance_chip,
 )
@@ -444,19 +445,19 @@ with tab1:
             ),
             _C_SP: st.column_config.NumberColumn(
                 t("Std-pris (kr/enh)"), help=t(_C_SP),
-                min_value=0.0, format="%.2f", width="small",
+                min_value=0.0, format="localized", width="small",
             ),
             _C_SF: st.column_config.NumberColumn(
                 t("Std-förbr. (enh/st)"), help=t(_C_SF),
-                min_value=0.0, format="%.3f", width="small",
+                min_value=0.0, format="localized", width="small",
             ),
             _C_VP: st.column_config.NumberColumn(
                 t("Verkl. pris (kr/enh)"), help=t(_C_VP),
-                min_value=0.0, format="%.2f", width="small",
+                min_value=0.0, format="localized", width="small",
             ),
             _C_VF: st.column_config.NumberColumn(
                 t("Verkl. förbr. (enh/st)"), help=t(_C_VF),
-                min_value=0.0, format="%.3f", width="small",
+                min_value=0.0, format="localized", width="small",
             ),
         },
     )
@@ -697,6 +698,7 @@ with tab2:
             key="fast_budget",
             help=t("Budgeterade fasta omkostnader för perioden"),
         )
+        show_amount_caption(budget_belopp)
         verkligt_belopp = st.number_input(
             t("Verkligt belopp (kr)"),
             min_value=0.0,
@@ -705,6 +707,7 @@ with tab2:
             key="fast_verkligt",
             help=t("Verkliga fasta omkostnader för perioden"),
         )
+        show_amount_caption(verkligt_belopp)
         st.markdown(t("**Volym**"))
         normal_volym = st.number_input(
             t("Normalvolym (styck)"),
@@ -1079,7 +1082,7 @@ with tab4:
                 _C_PER: st.column_config.TextColumn(t("Period")),
                 _C_X1: st.column_config.NumberColumn(x1_name or t("Drivare 1"), min_value=0.0),
                 _C_X2: st.column_config.NumberColumn(x2_name or t("Drivare 2"), min_value=0.0),
-                _C_Y: st.column_config.NumberColumn(t("Omkostnader (kr)"), min_value=0.0, format="%.0f"),
+                _C_Y: st.column_config.NumberColumn(t("Omkostnader (kr)"), min_value=0.0, format="localized"),
             },
         )
         st.caption(t("Fyll i en rad per period: drivarens volym och de totala omkostnaderna."))
@@ -1252,7 +1255,7 @@ with tab5:
             key="sk_spc_de",
             column_config={
                 _C_PER: st.column_config.TextColumn(t("Period")),
-                _C_VAR: st.column_config.NumberColumn(t("Avvikelse (kr)"), format="%.0f"),
+                _C_VAR: st.column_config.NumberColumn(t("Avvikelse (kr)"), format="localized"),
             },
         )
         spc_kind = chart_switch("sk_spc_kind", _SPC_CHARTS, label="Typ av styrdiagram")

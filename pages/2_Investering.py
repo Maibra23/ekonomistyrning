@@ -420,7 +420,7 @@ with tab1:
                 "Kassaflöde (kr)": st.column_config.NumberColumn(
                     t("Kassaflöde (kr)"),
                     width=100,
-                    format="%.0f",
+                    format="localized",
                     help=t("Nettokassaflöde (inbetalningsöverskott) för respektive år"),
                 ),
             },
@@ -436,6 +436,7 @@ with tab1:
             key="inv_restvarde",
             help=t("Vad utrustningen kan säljas för när kalkylperioden är slut. Räknas som en inbetalning sista året."),
         )
+        show_amount_caption(restvarde)
         rorelsekapital = st.number_input(
             t("Rörelsekapital (kr)"),
             min_value=0.0,
@@ -447,6 +448,7 @@ with tab1:
                 "startar. Betalas ut år 0 och frigörs (kommer tillbaka) sista året.")
             ),
         )
+        show_amount_caption(rorelsekapital)
 
         # Autosave Tab 1 inputs
         save_state(
@@ -1093,7 +1095,7 @@ with tab3:
             min_value=0.0,
             max_value=50.0,
             step=0.5,
-            format="%.1f",
+            format="%g",
             help=t("Avkastningskrav exklusive inflation (real kalkylränta)"),
             key="it_real_rate_pct",
         )
@@ -1102,7 +1104,7 @@ with tab3:
             min_value=0.0,
             max_value=30.0,
             step=0.5,
-            format="%.1f",
+            format="%g",
             help=t("Förväntad genomsnittlig KPI-inflation per år"),
             key="it_inflation_pct",
         )
@@ -1111,7 +1113,7 @@ with tab3:
             min_value=0.0,
             max_value=50.0,
             step=0.1,
-            format="%.1f",
+            format="%g",
             help=t("Aktuell svensk bolagsskattesats (20,6 %)"),
             key="it_tax_pct",
         )
@@ -1123,6 +1125,7 @@ with tab3:
             help=t("Avskrivning som dras av från skattepliktig inkomst (rak avskrivning)"),
             key="it_depreciation",
         )
+        show_amount_caption(depreciation)
 
         # Autosave inflation tab inputs (parameter values only)
         save_state(
@@ -1371,6 +1374,7 @@ with tab4:
                 help=t("Medelvärde för grundinvesteringen"),
                 key="mc_inv_mean",
             )
+            show_amount_caption(mc_inv_mean)
             mc_inv_std = st.number_input(
                 t("Standardavvikelse grundinvestering (kr)"),
                 min_value=0.0,
@@ -1379,6 +1383,7 @@ with tab4:
                 help=t("Osäkerhet (1 standardavvikelse) kring grundinvesteringens storlek"),
                 key="mc_inv_std",
             )
+            show_amount_caption(mc_inv_std)
 
             st.markdown(t("**Kalkylränta**"))
             mc_rate_mean = st.number_input(
@@ -1386,7 +1391,7 @@ with tab4:
                 min_value=0.0,
                 max_value=50.0,
                 step=0.5,
-                format="%.1f",
+                format="%g",
                 help=t("Medelvärde för kalkylräntan"),
                 key="mc_rate_mean",
             )
@@ -1395,7 +1400,7 @@ with tab4:
                 min_value=0.0,
                 max_value=20.0,
                 step=0.5,
-                format="%.1f",
+                format="%g",
                 help=t("Osäkerhet (1 standardavvikelse) kring kalkylräntan"),
                 key="mc_rate_std",
             )
@@ -1438,8 +1443,8 @@ with tab4:
                 num_rows="fixed",
                 column_config={
                     "År": st.column_config.NumberColumn(t("År"), disabled=True, width=48),
-                    "Medel (kr)": st.column_config.NumberColumn(t("Medel (kr)"), format="%.0f"),
-                    "Std (kr)": st.column_config.NumberColumn(t("Std (kr)"), format="%.0f"),
+                    "Medel (kr)": st.column_config.NumberColumn(t("Medel (kr)"), format="localized"),
+                    "Std (kr)": st.column_config.NumberColumn(t("Std (kr)"), format="localized"),
                 },
             )
             st.session_state[mc_cf_key] = mc_cf_df
@@ -1726,7 +1731,7 @@ with tab5:
         min_value=0.0,
         max_value=50.0,
         step=0.5,
-        format="%.1f",
+        format="%g",
         key="cmp_rate",
         help=t("Samma kalkylränta används för båda alternativen"),
     )
@@ -1738,10 +1743,12 @@ with tab5:
             t("Grundinvestering (kr)"),
             min_value=0.0, step=50_000.0, format="%.0f", key="cmp_a_initial",
         )
+        show_amount_caption(cmp_a_initial)
         cmp_a_cf = st.number_input(
             t("Årligt kassaflöde (kr)"),
             min_value=0.0, step=10_000.0, format="%.0f", key="cmp_a_cf",
         )
+        show_amount_caption(cmp_a_cf)
         cmp_a_years = st.number_input(
             t("Livslängd (år)"), min_value=1, max_value=30, step=1, key="cmp_a_years",
         )
@@ -1752,10 +1759,12 @@ with tab5:
             t("Grundinvestering (kr)"),
             min_value=0.0, step=50_000.0, format="%.0f", key="cmp_b_initial",
         )
+        show_amount_caption(cmp_b_initial)
         cmp_b_cf = st.number_input(
             t("Årligt kassaflöde (kr)"),
             min_value=0.0, step=10_000.0, format="%.0f", key="cmp_b_cf",
         )
+        show_amount_caption(cmp_b_cf)
         cmp_b_years = st.number_input(
             t("Livslängd (år)"), min_value=1, max_value=30, step=1, key="cmp_b_years",
         )
