@@ -389,7 +389,10 @@ section[data-testid="stSidebar"] label[data-testid="stRadioOption"][data-selecte
 section[data-testid="stSidebar"] label[data-testid="stRadioOption"][data-selected="true"] p {
     font-weight: 600;
 }
-section[data-testid="stSidebar"] label[data-testid="stRadioOption"] p { font-size: 13px; }
+section[data-testid="stSidebar"] label[data-testid="stRadioOption"] p {
+    font-size: 13px;
+    color: %(text_primary)s;
+}
 .eks-company {
     padding: 8px 4px 4px 4px;
     font-family: %(font_ui)s;

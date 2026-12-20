@@ -80,11 +80,14 @@ from utils.tutor import (
 from utils.ui import (
     APP_UPDATED,
     CHART_ACCENT,
+    CHART_ACCENT_DARK,
     CHART_CATEGORICAL,
+    CHART_CATEGORICAL_DARK,
     callout,
     change_since_last,
     changed_note,
     footer_note,
+    get_theme,
     inject_css,
     kpi_card,
     ledger_table,
@@ -452,14 +455,16 @@ with tab_sj:
             ))
         with sj_read_col:
             _price = pricing["pris"]
+            _dark = get_theme() == "dark"
+            _pal = CHART_CATEGORICAL_DARK if _dark else CHART_CATEGORICAL
             _split = [
-                (t("Direkt material"), dm, CHART_CATEGORICAL[0]),
-                (t("MO"), mo_u, CHART_CATEGORICAL[1]),
-                (t("Direkt lön"), dl, CHART_CATEGORICAL[2]),
-                (t("TO"), to_u, CHART_CATEGORICAL[4]),
-                (t("AO"), ao_u, CHART_CATEGORICAL[3]),
+                (t("Direkt material"), dm, _pal[0]),
+                (t("MO"), mo_u, _pal[1]),
+                (t("Direkt lön"), dl, _pal[2]),
+                (t("TO"), to_u, _pal[4]),
+                (t("AO"), ao_u, _pal[3]),
                 (t("FO"), fo_u, "#B9A1BC"),
-                (t("Vinst"), pricing["vinst_per_styck"], CHART_ACCENT),
+                (t("Vinst"), pricing["vinst_per_styck"], CHART_ACCENT_DARK if _dark else CHART_ACCENT),
             ]
             st.html(
                 f'<div class="eks-chart-title">{html.escape(t("Så fördelas priset"))}</div>'
