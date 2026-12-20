@@ -48,7 +48,7 @@ def test_axes_and_hover_use_tokens():
     assert fig.layout.yaxis.zerolinecolor == TOKENS["reference"]
     assert fig.layout.yaxis.linecolor == TOKENS["border"]
     assert fig.layout.hoverlabel.bordercolor == TOKENS["border"]
-    assert fig.layout.font.family.startswith("Inter")
+    assert fig.layout.font.family.startswith("IBM Plex Sans")
 
 
 def test_legend_inside_and_none():

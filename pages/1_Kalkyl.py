@@ -12,7 +12,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.charts import COLORS, PALETTE, apply_layout, color_by_sign, show_chart
+from utils.charts import (
+    COLORS,
+    PALETTE,
+    accent_color,
+    apply_layout,
+    show_chart,
+)
 from utils.explain import (
     interpret_abc,
     interpret_bidrag,
@@ -26,11 +32,9 @@ from utils.flows import (
     abc_chain,
     abc_flow,
     contribution_chain,
-    contribution_flow,
     selfcost_chain,
-    selfcost_flow,
 )
-from utils.formatting import format_number, format_percent, format_sek
+from utils.formatting import display_minus, format_number, format_percent, format_sek
 from utils.i18n import t
 from utils.kalkyl import (
     abc_calc,
@@ -75,12 +79,22 @@ from utils.tutor import (
 )
 from utils.ui import (
     APP_UPDATED,
+    CHART_ACCENT,
+    CHART_CATEGORICAL,
+    callout,
+    change_since_last,
+    changed_note,
     footer_note,
     inject_css,
     kpi_card,
+    ledger_table,
+    module_footer,
     page_header,
     render_kpi_row,
     render_sidebar,
+    show_amount_caption,
+    stacked_bar,
+    underlag_head,
 )
 
 _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -89,19 +103,6 @@ _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 def _fieldset_label(text: str) -> None:
     """Small uppercase label that groups the inputs below it in a form."""
     st.html(f'<div class="eks-eyebrow">{html.escape(text)}</div>')
-
-
-def _kpi_grid(cards: list[str], per_row: int) -> None:
-    """Small KPI cards in rows of ``per_row`` equal columns.
-
-    A short last row keeps the same column width, so the cards line up.
-    Long one-word labels ("TILLVERKNINGSKOSTNAD") need about a third of
-    the results column, which is why this does not put them all in one row.
-    """
-    for start in range(0, len(cards), per_row):
-        cols = st.columns(per_row)
-        for col, card_html in zip(cols, cards[start:start + per_row], strict=False):
-            col.html(card_html)
 
 
 # ---------------------------------------------------------------------------
@@ -118,13 +119,9 @@ def _render_llm_section(
     *,
     steps_text: Callable[[], str],
     interpretation: str,
-    diagram_html: str | None = None,
 ) -> None:
     """Render the explanation, step-by-step guide and Q&A chat for a tab.
 
-    ``diagram_html`` is the formula drawn as boxes and arrows with the
-    student's numbers (utils.flows), shown first so the explanation has a
-    picture to refer to.
 
     The explanation and the guide only run when the student presses a
     button. Offline, the explanation uses the four-section template with
@@ -136,8 +133,6 @@ def _render_llm_section(
     }
 
     with tutor_panel("Förklaring"):
-        if diagram_html:
-            st.html(diagram_html)
         render_tutor_explanation(
             state_key=f"{tab_key}_llm",
             inputs=inputs,
@@ -311,12 +306,8 @@ if "abc_prod_df" not in st.session_state:
 
 # The right-hand slot gets the share popover at the end of the script.
 header_actions = page_header(
-    eyebrow=t("KALKYLERING"),
-    title=t("Kalkylering"),
-    subtitle=(
-        t("Tre kalkyleringsmetoder: självkostnadskalkyl (påläggsmetoden), "
-        "bidragskalkyl med nollpunktsanalys, och aktivitetsbaserad kalkylering (ABC).")
-    ),
+    eyebrow=t("01 · KALKYLERING"),
+    title=t("Vad kostar produkten, och vad ska den kosta?"),
 )
 
 tab_sj, tab_bid, tab_abc = st.tabs(
@@ -354,49 +345,53 @@ with tab_sj:
         finish_scenario("sj", "kalkyl_sjalvkostnad", _sj_scenario, _sj_code)
     render_scenario_info("sj")
 
-    sj_col_in, sj_col_res = st.columns([5, 7], gap="large")
+    sj_col_in, sj_col_res = st.columns([4, 8], gap="large")
 
-    with sj_col_in:
+    with sj_col_in, st.container(key="underlag_sj"):
+        sj_reset_slot = underlag_head()
         _fieldset_label(t("Direkta kostnader per styck"))
         dm = st.number_input(
             t("Direkt material (kr/styck)"),
-            min_value=0.0, step=10.0, format="%.2f", key="sj_dm",
+            min_value=0.0, step=10.0, format="%g", key="sj_dm",
             help=t("Direkt materialkostnad per tillverkad enhet"),
         )
+        changed_note(t("Direkt material (kr/styck)"), "sj_dm", dm)
         dl = st.number_input(
             t("Direkt lön (kr/styck)"),
-            min_value=0.0, step=10.0, format="%.2f", key="sj_dl",
+            min_value=0.0, step=10.0, format="%g", key="sj_dl",
             help=t("Direkt lönekostnad per tillverkad enhet"),
         )
+        changed_note(t("Direkt lön (kr/styck)"), "sj_dl", dl)
         units_sj = st.number_input(
             t("Antal enheter"),
             min_value=1.0, step=100.0, format="%.0f", key="sj_units",
             help=t("Produktionsvolym per period"),
         )
+        show_amount_caption(units_sj, "st")
         _fieldset_label(t("Pålägg"))
         mo_pct = st.number_input(
             t("MO (Materialomkostnad) (%)"),
-            min_value=0.0, max_value=500.0, step=1.0, format="%.1f", key="sj_mo",
+            min_value=0.0, max_value=500.0, step=1.0, format="%g", key="sj_mo",
             help=t("Pålägg på direkt material för indirekta materialkostnader"),
         )
         to_pct = st.number_input(
             t("TO (Tillverkningsomkostnad) (%)"),
-            min_value=0.0, max_value=500.0, step=1.0, format="%.1f", key="sj_to",
+            min_value=0.0, max_value=500.0, step=1.0, format="%g", key="sj_to",
             help=t("Pålägg på direkt lön för tillverkningsomkostnader"),
         )
         ao_pct = st.number_input(
             t("AO (Administrationsomkostnad) (%)"),
-            min_value=0.0, max_value=200.0, step=1.0, format="%.1f", key="sj_ao",
+            min_value=0.0, max_value=200.0, step=1.0, format="%g", key="sj_ao",
             help=t("Pålägg på tillverkningskostnad för administrationskostnader"),
         )
         fo_pct = st.number_input(
             t("FO (Försäljningsomkostnad) (%)"),
-            min_value=0.0, max_value=200.0, step=1.0, format="%.1f", key="sj_fo",
+            min_value=0.0, max_value=200.0, step=1.0, format="%g", key="sj_fo",
             help=t("Pålägg på tillverkningskostnad för försäljningskostnader"),
         )
         markup_pct = st.number_input(
             t("Vinstpålägg (%)"),
-            min_value=0.0, max_value=500.0, step=1.0, format="%.1f", key="sj_markup",
+            min_value=0.0, max_value=500.0, step=1.0, format="%g", key="sj_markup",
             help=t("Pålägg på självkostnaden för att få fram ett pris (prissättning med självkostnad + vinst)"),
         )
 
@@ -422,36 +417,64 @@ with tab_sj:
     tvk_u = dm + dm * (mo_pct / 100) + dl + dl * (to_pct / 100)
     ao_u = tvk_u * (ao_pct / 100)
     fo_u = tvk_u * (fo_pct / 100)
+    mo_u = dm * mo_pct / 100
+    to_u = dl * to_pct / 100
 
     with sj_col_res:
-        sj_export_slot, sj_reset_slot = results_toolbar()
-        render_kpi_row(
-            [
-                kpi_card(
-                    t("Självkostnad / styck"),
-                    format_sek(sj["sjalvkostnad_per_styck"], decimals=2),
-                    size="hero",
-                ),
-                kpi_card(
-                    t("Föreslaget pris / styck"),
-                    format_sek(pricing["pris"], decimals=2),
-                    delta=t("självkostnad + {0} %", format_number(markup_pct, 0)),
-                    delta_direction="flat",
-                    size="hero",
-                ),
-            ],
-            sizes=[1, 1],
-        )
-        _kpi_grid([
-            kpi_card(t("Tillverkningskostnad"), format_sek(sj["tillverkningskostnad"]), size="sm"),
-            kpi_card(t("Total självkostnad"), format_sek(sj["sjalvkostnad_totalt"]), size="sm"),
-            kpi_card(t("Vinst / styck"), format_sek(pricing["vinst_per_styck"], decimals=2), size="sm"),
-            kpi_card(t("Vinstmarginal"), format_percent(pricing["vinstmarginal"]), size="sm"),
-        ], per_row=2)
-        st.caption(
-            t("Vinstmarginalen räknas på priset, så den blir lägre än vinstpålägget, "
-            "som räknas på självkostnaden.")
-        )
+        sj_export_slot, _ = results_toolbar()
+        render_kpi_row([
+            kpi_card(
+                t("Självkostnad / styck"),
+                format_sek(sj["sjalvkostnad_per_styck"], decimals=2),
+                delta=change_since_last("sj_sk", sj["sjalvkostnad_per_styck"]),
+                size="hero",
+            ),
+            kpi_card(
+                t("Föreslaget pris / styck"),
+                format_sek(pricing["pris"], decimals=2),
+                delta=t("självkostnad + {0} %", format_number(markup_pct, 0)),
+                delta_direction="flat",
+                size="hero",
+            ),
+            kpi_card(
+                t("Vinstmarginal"),
+                format_percent(pricing["vinstmarginal"]),
+                delta=t("räknad på priset"),
+                size="hero",
+            ),
+        ])
+
+        sj_tape_col, sj_read_col = st.columns(2, gap="medium")
+        with sj_tape_col:
+            st.html(selfcost_chain(
+                dm, dl, mo_pct, to_pct, ao_pct, fo_pct, markup_pct,
+                check_total=sj["sjalvkostnad_per_styck"],
+            ))
+        with sj_read_col:
+            _price = pricing["pris"]
+            _split = [
+                (t("Direkt material"), dm, CHART_CATEGORICAL[0]),
+                (t("MO"), mo_u, CHART_CATEGORICAL[1]),
+                (t("Direkt lön"), dl, CHART_CATEGORICAL[2]),
+                (t("TO"), to_u, CHART_CATEGORICAL[4]),
+                (t("AO"), ao_u, CHART_CATEGORICAL[3]),
+                (t("FO"), fo_u, "#B9A1BC"),
+                (t("Vinst"), pricing["vinst_per_styck"], CHART_ACCENT),
+            ]
+            st.html(
+                f'<div class="eks-chart-title">{html.escape(t("Så fördelas priset"))}</div>'
+                + stacked_bar(
+                    _split,
+                    label=t(
+                        "Priset {0} fördelat på kostnadsposterna och vinsten",
+                        format_sek(_price),
+                    ),
+                )
+                + '<div class="eks-interpret">'
+                f'<div class="eks-interpret-title">{html.escape(t("Tolkning"))}</div>'
+                f"{html.escape(interpret_sjalvkostnad(dm, dl, mo_pct, to_pct, ao_pct, fo_pct))}"
+                "</div>"
+            )
         sj_wf_slot = st.container()
         st.caption(t("Metod: Självkostnadskalkylering med påläggsmetoden"))
 
@@ -470,13 +493,11 @@ with tab_sj:
         measure=["relative", "relative", "relative", "relative", "total", "relative", "relative", "total"],
         connector={"line": {"color": COLORS["neutral_light"]}},
         increasing={"marker": {"color": COLORS["primary"]}},
-        totals={"marker": {"color": COLORS["primary_light"]}},
+        totals={"marker": {"color": accent_color()}},
         texttemplate="%{y:,.0f} kr",
         textposition="outside",
     ))
     apply_layout(fig_wf, title=t("Kostnadsuppbyggnad per styck (kr)"), height=380)
-    with sj_wf_slot:
-        show_chart(fig_wf)
 
     sj_df = pd.DataFrame({
         "Kostnadspost": [
@@ -497,21 +518,39 @@ with tab_sj:
         ],
     })
 
-    # The table lists the numbers; the flow beside it shows how each part
-    # feeds the next total, with band widths in proportion to the amounts.
-    st.markdown(t("#### Detaljerad kostnadstabell"))
-    sj_flow_col, sj_table_col = st.columns([3, 2], gap="large")
-    with sj_flow_col:
-        fig_sj_flow = selfcost_flow(
-            dm, dm * mo_pct / 100, dl, dl * to_pct / 100, ao_u, fo_u,
-            pricing["vinst_per_styck"],
-        )
-        if fig_sj_flow is not None:
-            show_chart(fig_sj_flow)
-        else:
-            st.caption(t("Ange kostnader större än noll för att se kostnadsflödet."))
-    with sj_table_col:
-        fin_dataframe(sj_df, money=("Belopp (kr)",), money_decimals=2, text=("Kostnadspost",))
+    with sj_col_res:
+        with sj_wf_slot:
+            show_chart(
+                fig_wf,
+                summary=t(
+                    "Diagram: kostnadsuppbyggnad per styck, från direkt material {0} till självkostnad {1}",
+                    format_sek(dm, 2), format_sek(sj["sjalvkostnad_per_styck"], 2),
+                ),
+            )
+        # The cost summary as a ledger: Tillverkningskostnad is a subtotal,
+        # Självkostnad the total.
+        _u = int(units_sj)
+
+        def _row(label: str, per_unit: float) -> list[str]:
+            share = format_percent(per_unit / _price) if _price else "-"
+            return [label, format_number(per_unit, 2), format_number(per_unit * _u, 0), share]
+
+        st.html(ledger_table(
+            [t("Post"), t("Per styck"), t("Totalt"), t("Andel av pris")],
+            [
+                _row(t("Direkt material"), dm),
+                _row(t("Materialomkostnad, MO"), mo_u),
+                _row(t("Direkt lön"), dl),
+                _row(t("Tillverkningsomkostnad, TO"), to_u),
+                _row(t("Tillverkningskostnad"), tvk_u),
+                _row(t("Administrationsomkostnad, AO"), ao_u),
+                _row(t("Försäljningsomkostnad, FO"), fo_u),
+            ],
+            subtotal_rows=(4,),
+            total_row=_row(t("Självkostnad"), sj["sjalvkostnad_per_styck"]),
+            caption=t("Kostnadssammanställning"),
+            meta=t("Belopp i kronor, {0} st", format_number(_u, 0)),
+        ))
 
     # Build inputs/outputs dicts for the explanation
     sj_inputs = {
@@ -544,7 +583,6 @@ with tab_sj:
         scenario_name=_sj_info_for_llm["foretag_namn"] if _sj_info_for_llm else None,
         steps_text=lambda: steps_sjalvkostnad(dm, dl, mo_pct, to_pct, ao_pct, fo_pct, units_sj),
         interpretation=interpret_sjalvkostnad(dm, dl, mo_pct, to_pct, ao_pct, fo_pct),
-        diagram_html=selfcost_chain(dm, dl, mo_pct, to_pct, ao_pct, fo_pct, markup_pct),
     )
 
     # Build export sheets
@@ -582,7 +620,7 @@ with tab_sj:
         key="sj_export",
     )
 
-    if toolbar_reset(sj_reset_slot, t("Återställ till standardvärden"), key="sj_reset_autosave"):
+    if toolbar_reset(sj_reset_slot, t("Återställ"), key="sj_reset_autosave"):
         clear_state("kalkyl_sjalvkostnad")
         st.session_state["_reset_sj"] = True
         st.rerun()
@@ -608,29 +646,36 @@ with tab_bid:
         finish_scenario("bid", "kalkyl_bidrag", _bid_scenario, _bid_code)
     render_scenario_info("bid")
 
-    bid_col_in, bid_col_res = st.columns([5, 7], gap="large")
+    bid_col_in, bid_col_res = st.columns([4, 8], gap="large")
 
-    with bid_col_in:
+    with bid_col_in, st.container(key="underlag_bid"):
+        bid_reset_slot = underlag_head()
+        _fieldset_label(t("Per styck"))
         pris = st.number_input(
             t("Försäljningspris (kr/styck)"),
-            min_value=0.0, step=10.0, format="%.2f", key="bid_pris",
+            min_value=0.0, step=10.0, format="%g", key="bid_pris",
             help=t("Pris per såld enhet"),
         )
+        changed_note(t("Försäljningspris (kr/styck)"), "bid_pris", pris)
         rorlig = st.number_input(
             t("Rörlig kostnad (kr/styck)"),
-            min_value=0.0, step=10.0, format="%.2f", key="bid_rorlig",
+            min_value=0.0, step=10.0, format="%g", key="bid_rorlig",
             help=t("Total rörlig kostnad per enhet, inklusive inköp och distribution"),
         )
+        changed_note(t("Rörlig kostnad (kr/styck)"), "bid_rorlig", rorlig)
+        _fieldset_label(t("Per period"))
         fasta = st.number_input(
             t("Fasta kostnader (kr/period)"),
             min_value=0.0, step=50_000.0, format="%.0f", key="bid_fasta",
             help=t("Totala fasta kostnader som inte varierar med volymen"),
         )
+        show_amount_caption(fasta)
         units_bid = st.number_input(
             t("Volym (antal enheter)"),
             min_value=1.0, step=500.0, format="%.0f", key="bid_units",
             help=t("Antal sålda/producerade enheter per period"),
         )
+        show_amount_caption(units_bid, "st")
 
     # Autosave current input values on every rerun
     save_state(
@@ -648,78 +693,70 @@ with tab_bid:
 
     _bid_profit = bid["resultat"] >= 0
     with bid_col_res:
-        bid_export_slot, bid_reset_slot = results_toolbar()
-        render_kpi_row(
-            [
-                kpi_card(
-                    t("Resultat"),
-                    format_sek(bid["resultat"]),
-                    variant="success" if _bid_profit else "danger",
-                    status=t("Vinst") if _bid_profit else t("Förlust"),
-                    status_tone="positive" if _bid_profit else "negative",
-                    size="hero",
-                ),
-                kpi_card(
-                    t("Täckningsbidrag / styck"),
-                    format_sek(tb, decimals=2),
-                    variant="success" if tb > 0 else "danger",
-                    size="hero",
-                ),
-            ],
-            sizes=[1, 1],
+        bid_export_slot, _ = results_toolbar()
+        _be_text = (
+            t("{0} st", format_number(bid["breakeven_units"], 0))
+            if bid["breakeven_units"] is not None else "-"
         )
-        _bid_secondary = [
-            kpi_card(t("Total täckningsbidrag"), format_sek(bid["total_tackningsbidrag"]), size="sm"),
+        render_kpi_row([
             kpi_card(
-                t("Säkerhetsmarginal"),
-                format_percent(bid["sakerhetsmarginal_pct"]) if bid["sakerhetsmarginal_pct"] is not None else "-",
-                size="sm",
+                t("Resultat"),
+                format_sek(bid["resultat"]),
+                variant="success" if _bid_profit else "danger",
+                status=t("Vinst") if _bid_profit else t("Förlust"),
+                status_tone="positive" if _bid_profit else "negative",
+                status_glyph="▲" if _bid_profit else "▼",
+                size="hero",
             ),
-        ]
-        if bid["breakeven_units"] is not None:
-            _bid_secondary += [
-                kpi_card(
-                    t("Nollpunktsvolym"),
-                    t("{0} st", format_number(bid['breakeven_units'], 0)),
-                    size="sm",
+            kpi_card(
+                t("Täckningsbidrag / styck"),
+                format_sek(tb, decimals=2),
+                delta=t("TG {0}", format_percent(tb / pris)) if pris else None,
+                size="hero",
+            ),
+            kpi_card(
+                t("Nollpunktsvolym"),
+                _be_text,
+                delta=(
+                    t("säkerhetsmarginal {0}", format_percent(bid["sakerhetsmarginal_pct"]))
+                    if bid["sakerhetsmarginal_pct"] is not None else None
                 ),
-                kpi_card(t("Nollpunktsintäkt"), format_sek(bid["breakeven_revenue"]), size="sm"),
-                kpi_card(
-                    t("Säkerhetsmarginal (st)"),
-                    t("{0} st", format_number(bid['sakerhetsmarginal_units'], 0)),
-                    size="sm",
-                ),
-            ]
-        _kpi_grid(_bid_secondary, per_row=3)
+                size="hero",
+            ),
+        ])
         if tb <= 0:
-            st.warning(
+            st.html(callout(
+                "negative",
+                t("Negativt täckningsbidrag."),
                 t(
-                    "Täckningsbidrag per styck är {0}, negativt TB innebär att varje såld enhet ökar förlusten. Nollpunktsanalys är inte tillämplig.",
+                    "Täckningsbidrag per styck är {0}, så varje såld enhet ökar förlusten och nollpunktsanalys är inte tillämplig.",
                     format_sek(tb, decimals=2),
-                )
+                ),
+            ))
+        bid_tape_col, bid_read_col = st.columns(2, gap="medium")
+        with bid_tape_col:
+            st.html(contribution_chain(pris, rorlig, fasta, units_bid))
+        with bid_read_col:
+            st.html(
+                '<div class="eks-interpret" style="margin-top:0">'
+                f'<div class="eks-interpret-title">{html.escape(t("Tolkning"))}</div>'
+                f"{html.escape(interpret_bidrag(pris, rorlig, fasta, units_bid))}</div>"
             )
+            st.html(ledger_table(
+                [t("Nyckeltal"), t("Belopp")],
+                [
+                    [t("Total intäkt"), format_sek(bid["total_intakt"])],
+                    [t("Rörliga kostnader"), display_minus(format_sek(-bid["total_rorlig_kostnad"]))],
+                    [t("Total täckningsbidrag"), format_sek(bid["total_tackningsbidrag"])],
+                    [t("Fasta kostnader"), display_minus(format_sek(-fasta))],
+                ],
+                subtotal_rows=(2,),
+                total_row=[t("Resultat"), display_minus(format_sek(bid["resultat"]))],
+                caption=t("Resultat vid aktuell volym"),
+            ))
         bid_charts_slot = st.container()
         bid_sens_slot = st.container()
         st.caption(t("Metod: Bidragskalkyl och nollpunktsanalys"))
-
-    # Revenue/cost bar chart at current volume
-    fig_bid = go.Figure(data=[
-        go.Bar(name=t("Total intäkt"), x=[t("Utfall")], y=[bid["total_intakt"]], marker_color=COLORS["primary"]),
-        go.Bar(name=t("Rörliga kostnader"), x=[t("Utfall")], y=[bid["total_rorlig_kostnad"]], marker_color=COLORS["warning"]),
-        go.Bar(name=t("Fasta kostnader"), x=[t("Utfall")], y=[fasta], marker_color=COLORS["neutral"]),
-        go.Bar(
-            name=t("Resultat"), x=[t("Utfall")], y=[bid["resultat"]],
-            marker_color=color_by_sign(bid["resultat"]),
-        ),
-    ])
-    apply_layout(fig_bid, title=t("Intäkter och kostnader vid aktuell volym (kr)"), height=360)
-    with bid_charts_slot:
-        show_chart(fig_bid)
-        fig_bid_flow = contribution_flow(
-            bid["total_intakt"], bid["total_rorlig_kostnad"], fasta
-        )
-        if fig_bid_flow is not None:
-            show_chart(fig_bid_flow)
 
     # Breakeven line chart
     if tb > 0 and bid["breakeven_units"] is not None:
@@ -732,11 +769,11 @@ with tab_bid:
         ))
         fig_be.add_trace(go.Scatter(
             x=vol_range, y=fasta + vol_range * rorlig,
-            name=t("Total kostnad"), line={"color": COLORS["danger"], "width": 2},
+            name=t("Total kostnad"), line={"color": COLORS["secondary"], "width": 2},
         ))
         fig_be.add_vline(
             x=bid["breakeven_units"],
-            line_dash="dash", line_color=COLORS["warning"],
+            line_dash="dash", line_color=accent_color(),
             annotation_text=t("Nollpunkt: {0} st", format_number(bid['breakeven_units'], 0)),
             annotation_position="top right",
         )
@@ -746,7 +783,7 @@ with tab_bid:
             mode="markers", name=t("Nollpunkt"),
             marker={
                 "size": 13,
-                "color": COLORS["warning"],
+                "color": accent_color(),
                 "line": {"width": 2, "color": "#FFFFFF"},
                 "symbol": "circle",
             },
@@ -765,18 +802,23 @@ with tab_bid:
         fig_be.update_xaxes(title_text=t("Antal enheter (st)"), automargin=True)
         fig_be.update_yaxes(title_text=t("Kronor (kr)"), automargin=True)
         with bid_charts_slot:
-            show_chart(fig_be)
+            show_chart(fig_be, summary=t(
+                "Diagram: intäkt och total kostnad möts vid nollpunkten {0} st",
+                format_number(bid["breakeven_units"], 0),
+            ))
 
     # What-if: one factor at a time, ±10 %, no new inputs needed.
     sens_df = contribution_sensitivity(pris, rorlig, fasta, units_bid, step=0.10)
     _swing = (sens_df.iloc[:, 2] - sens_df.iloc[:, 0]).abs()
     with bid_sens_slot:
-        st.markdown(t("**Känslighet: resultat vid ±10 %**"))
-        fin_dataframe(
-            sens_df.reset_index().rename(columns={"index": "Faktor"}),
-            money=list(sens_df.columns),
-            text=("Faktor",),
-        )
+        st.html(ledger_table(
+            [t("Faktor"), *[t(str(c)) for c in sens_df.columns]],
+            [
+                [t(str(idx)), *[display_minus(format_sek(v)) for v in row]]
+                for idx, row in zip(sens_df.index, sens_df.to_numpy(), strict=True)
+            ],
+            caption=t("Känslighet: resultat vid ±10 %"),
+        ))
         st.caption(
             t(
                 "Varje rad ändrar en faktor i taget, allt annat lika. Resultatet är mest känsligt för {0}: ±10 % flyttar resultatet {1} åt vardera hållet.",
@@ -806,7 +848,6 @@ with tab_bid:
         scenario_name=(st.session_state.get("bid_scenario_info") or {}).get("foretag_namn"),
         steps_text=lambda: steps_bidrag(pris, rorlig, fasta, units_bid),
         interpretation=interpret_bidrag(pris, rorlig, fasta, units_bid),
-        diagram_html=contribution_chain(pris, rorlig, fasta, units_bid),
     )
 
     bid_df = pd.DataFrame({
@@ -871,7 +912,7 @@ with tab_bid:
         key="bid_export",
     )
 
-    if toolbar_reset(bid_reset_slot, t("Återställ till standardvärden"), key="bid_reset_autosave"):
+    if toolbar_reset(bid_reset_slot, t("Återställ"), key="bid_reset_autosave"):
         clear_state("kalkyl_bidrag")
         st.session_state["_reset_bid"] = True
         st.rerun()
@@ -1020,11 +1061,12 @@ with tab_abc:
             # No str(exc): raw technical detail must not leak into the
             # Swedish UI.
             abc_result = None
-            st.error(
-                t("Beräkningen kunde inte genomföras. Kontrollera att alla "
-                "aktiviteter har drivvolymer > 0 och att produkttabellens "
-                "kolumner matchar aktivitetsnamnen.")
-            )
+            st.html(callout(
+                "negative",
+                t("Beräkningen kunde inte genomföras."),
+                t("Kontrollera att alla aktiviteter har drivvolymer större än noll "
+                  "och att produkttabellens kolumner matchar aktivitetsnamnen."),
+            ))
 
         if abc_result is not None:
             # Cost the products do not consume is never allocated, and the
@@ -1094,6 +1136,7 @@ with tab_abc:
             fig_abc.update_layout(barmode="stack")
             apply_layout(fig_abc, title=t("Kostnadsfördelning per produkt/tjänst (kr)"), height=380)
             show_chart(fig_abc)
+            st.html(abc_chain(activities, products_list))
 
             fig_abc_flow = abc_flow(
                 activities,
@@ -1151,7 +1194,7 @@ with tab_abc:
                 go.Bar(
                     name=t("Traditionell"), x=product_names,
                     y=cmp["traditionell_per_styck"].tolist(),
-                    marker_color=COLORS["neutral"],
+                    marker_color=COLORS["secondary"],
                 ),
             ])
             fig_cmp.update_layout(barmode="group")
@@ -1167,7 +1210,7 @@ with tab_abc:
                 for name in product_names
             ]
             abc_interpretation = interpret_abc(_cmp_rows)
-            st.info(abc_interpretation)
+            st.html(callout("info", t("Tolkning."), abc_interpretation))
             st.caption(
                 t("Traditionell fördelning: samma totala omkostnader fördelas i "
                 "proportion till produkternas direkta kostnad (ett enda påläggstal).")
@@ -1195,7 +1238,6 @@ with tab_abc:
                 scenario_name=(st.session_state.get("abc_scenario_info") or {}).get("foretag_namn"),
                 steps_text=lambda: steps_abc(activities, products_list),
                 interpretation=abc_interpretation,
-                diagram_html=abc_chain(activities, products_list),
             )
 
             abc_export_df = abc_result.reset_index().rename(columns={"index": "Produkt"})
@@ -1260,4 +1302,5 @@ with tab_abc:
 # Rendered last (after every save_state) into the header's action slot.
 render_share_link(header_actions)
 
+module_footer("kalkyl")
 st.html(footer_note(updated=APP_UPDATED))

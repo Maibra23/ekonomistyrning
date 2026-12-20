@@ -1,40 +1,60 @@
-# Theme values mirror utils/ui.py TOKENS and CHART_CATEGORICAL;
-# tests/test_design_tokens.py checks that they stay in sync.
+# Theme values mirror utils/ui.py TOKENS and CHART_CATEGORICAL ("Huvudboken",
+# docs/design/tokens.json); tests/test_design_tokens.py checks that they stay
+# in sync.
 [theme]
-primaryColor = "#1E40AF"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F2F4F7"
-textColor = "#101828"
-borderColor = "#E4E7EC"
+primaryColor = "#1B2433"
+backgroundColor = "#FBF9F4"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B2433"
+borderColor = "#E4DDCE"
 showWidgetBorder = true
 baseRadius = "6px"
 buttonRadius = "6px"
-font = "Inter"
-headingFont = "Inter"
+font = "IBM Plex Sans"
+headingFont = "Newsreader"
 codeFont = "IBM Plex Mono"
 baseFontSize = 15
-linkColor = "#1E40AF"
-dataframeHeaderBackgroundColor = "#F7F8FA"
-chartCategoricalColors = ["#1E40AF", "#DC6803", "#6941C6", "#0086C9", "#475467", "#C11574"]
+linkColor = "#1B2433"
+dataframeHeaderBackgroundColor = "#F3EFE6"
+chartCategoricalColors = ["#1B2433", "#4F6D8F", "#2F7F7A", "#7A4E7E", "#8FA9C4"]
 paddingTop = "2rem"
 
 # Self-hosted fonts, served from static/ (server.enableStaticServing).
+# Licence: static/fonts/OFL.txt
 [[theme.fontFaces]]
-family = "Inter"
-url = "app/static/fonts/Inter-400.woff2"
+family = "Newsreader"
+url = "app/static/fonts/Newsreader-400.woff2"
 weight = "400"
 style = "normal"
 
 [[theme.fontFaces]]
-family = "Inter"
-url = "app/static/fonts/Inter-600.woff2"
+family = "Newsreader"
+url = "app/static/fonts/Newsreader-500.woff2"
+weight = "500"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Newsreader"
+url = "app/static/fonts/Newsreader-600.woff2"
 weight = "600"
 style = "normal"
 
 [[theme.fontFaces]]
-family = "Inter"
-url = "app/static/fonts/Inter-700.woff2"
-weight = "700"
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-400.woff2"
+weight = "400"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-500.woff2"
+weight = "500"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-600.woff2"
+weight = "600"
 style = "normal"
 
 [[theme.fontFaces]]
@@ -50,26 +70,26 @@ weight = "500"
 style = "normal"
 
 [theme.sidebar]
-backgroundColor = "#F7F8FA"
+backgroundColor = "#F3EFE6"
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#344054"
-borderColor = "#E4E7EC"
+textColor = "#1B2433"
+borderColor = "#E4DDCE"
 
 [theme.dark]
-base = "dark"
-primaryColor = "#8DA2FB"
-backgroundColor = "#0E1117"
-secondaryBackgroundColor = "#1D2433"
-textColor = "#F2F4F7"
-borderColor = "#2F3747"
-linkColor = "#8DA2FB"
-dataframeHeaderBackgroundColor = "#161B26"
+primaryColor = "#EDE8DC"
+backgroundColor = "#12161E"
+secondaryBackgroundColor = "#1A1F29"
+textColor = "#EDE8DC"
+borderColor = "#2C3340"
+linkColor = "#EDE8DC"
+dataframeHeaderBackgroundColor = "#161B24"
+chartCategoricalColors = ["#C9CED8", "#7F9BBB", "#5FB0AA", "#B48AB8", "#A9BFD6"]
 
 [theme.dark.sidebar]
-backgroundColor = "#161B26"
-secondaryBackgroundColor = "#0E1117"
-textColor = "#B0B8C8"
-borderColor = "#2F3747"
+backgroundColor = "#161B24"
+secondaryBackgroundColor = "#1A1F29"
+textColor = "#EDE8DC"
+borderColor = "#2C3340"
 
 [server]
 headless = true

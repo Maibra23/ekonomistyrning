@@ -112,6 +112,36 @@ def scenario_header_lines(
     return lines
 
 
+_MARKDOWN_SPECIAL = str.maketrans({c: f"\\{c}" for c in "\\`*_[]<>#|~$"})
+
+
+def company_chip(prefix: str) -> DeltaGenerator:
+    """The company chip at the top left of a module; returns its popover.
+
+    A pill with a brass dot: "Exempelföretag", the company name in bold,
+    then "· level · Byt". It opens a popover (closes on Escape and outside
+    click) that holds the difficulty select, the generate action and the
+    company card. The company name comes from the generator and is escaped
+    for Markdown.
+    """
+    info = st.session_state.get(f"{prefix}_scenario_info") or {}
+    name = str(info.get("foretag_namn", "")).strip() or t("Standardsiffror")
+    level = st.session_state.get(f"{prefix}_scenario_difficulty", DIFFICULTY_OPTIONS[1])
+    label = (
+        f"{t('Exempelföretag')} **{name.translate(_MARKDOWN_SPECIAL)}** "
+        f"· {t(str(level))} · {t('Byt')}"
+    )
+    bar = st.container(
+        horizontal=True,
+        vertical_alignment="center",
+        gap="small",
+        key=f"eks_company_chip_{prefix}",
+    )
+    with bar:
+        pop = st.popover(label, width="content", help=t("Byt exempelföretag eller svårighetsgrad"))
+    return pop
+
+
 def render_scenario_controls(
     prefix: str,
     module: str,
@@ -131,33 +161,30 @@ def render_scenario_controls(
     Returns ``(scenario or None, difficulty_code, reset_clicked)``.
     ``reset_clicked`` is always False when ``reset_label`` is None.
     """
-    box = st.container(border=True)
+    box = company_chip(prefix)
     # render_scenario_info() later in the same run puts the company card in
-    # this box. Thread-local: every script run has its own thread.
+    # this popover. Thread-local: every script run has its own thread.
     _SCENARIO_BOX.boxes = {**getattr(_SCENARIO_BOX, "boxes", {}), prefix: box}
     with box:
-        cols = st.columns([2, 1, 1], vertical_alignment="bottom")
-        with cols[0]:
-            label = st.selectbox(
-                t("Svårighetsgrad"),
-                DIFFICULTY_OPTIONS,
-                index=1,
-                key=f"{prefix}_scenario_difficulty",
-                format_func=t,
-                help=t(SCENARIO_DIFFICULTY_HELP),
-            )
-        with cols[1]:
-            generate = st.button(
-                t("Generera ett exempelföretag"),
-                key=f"{prefix}_gen_scenario",
-                width="stretch",
-            )
+        label = st.selectbox(
+            t("Svårighetsgrad"),
+            DIFFICULTY_OPTIONS,
+            index=1,
+            key=f"{prefix}_scenario_difficulty",
+            format_func=t,
+            help=t(SCENARIO_DIFFICULTY_HELP),
+        )
+        generate = st.button(
+            t("Generera ett exempelföretag"),
+            key=f"{prefix}_gen_scenario",
+            width="stretch",
+            type="primary",
+        )
         reset = False
         if reset_label:
-            with cols[2]:
-                reset = st.button(
-                    t(reset_label), key=f"{prefix}_reset_defaults", width="stretch"
-                )
+            reset = st.button(
+                t(reset_label), key=f"{prefix}_reset_defaults", width="stretch"
+            )
 
     if generate:
         code = DIFFICULTY_MAP[label]

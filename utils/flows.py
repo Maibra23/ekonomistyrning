@@ -15,7 +15,6 @@ diagram still balances.
 """
 from __future__ import annotations
 
-import html
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -238,38 +237,74 @@ def _op(symbol: str) -> Token:
     return ("op", symbol)
 
 
-def chain_html(rows: Sequence[tuple[str, Sequence[Token]]], caption: str = "") -> str:
-    """Render formula rows as boxes and arrows. Each row is (title, tokens)."""
-    parts = ['<div class="eks-chain" role="group">']
-    for title, tokens in rows:
-        parts.append('<div class="eks-chain-row">')
-        if title:
-            parts.append(f'<div class="eks-chain-title">{html.escape(title)}</div>')
-        parts.append('<div class="eks-chain-items">')
+def chain_html(
+    rows: Sequence[tuple[str, Sequence[Token]]],
+    caption: str = "",
+    *,
+    stamp: str | None = None,
+    stamp_tone: str = "ok",
+    title: str | None = None,
+) -> str:
+    """Render formula rows as a calculation tape (utils.ui.calc_tape).
+
+    Each row is (title, tokens). A box becomes a tape line with the
+    operator in front of it; a "total" box becomes a subtotal (rule above).
+    The box marked "grand", else the last total, becomes the final total
+    (rule above, double rule below, marker). A row that starts with the
+    previous row's result continues the tape without repeating it; other
+    rows get their title as a small group label.
+    """
+    from utils.ui import calc_tape
+
+    tape: list[tuple[str, str, str, str]] = []
+    total_at: int | None = None
+    last_result: str | None = None
+    for title_text, tokens in rows:
+        boxes: list[tuple[str, tuple]] = []
+        op = ""
         for token in tokens:
             if token[0] == "op":
-                parts.append(
-                    f'<span class="eks-chain-op" aria-hidden="true">{html.escape(token[1])}</span>'
-                )
+                op = token[1]
             else:
-                _, label, value, kind = token
-                parts.append(
-                    f'<span class="eks-chain-box eks-chain-{kind}">'
-                    f'<span class="eks-chain-label">{html.escape(label)}</span>'
-                    f'<span class="eks-chain-value">{html.escape(value)}</span></span>'
-                )
-        parts.append("</div></div>")
-    if caption:
-        parts.append(f'<div class="eks-chain-caption">{html.escape(caption)}</div>')
-    parts.append("</div>")
-    return "".join(parts)
+                boxes.append((op, token))
+                op = ""
+        if not boxes:
+            continue
+        first_label = boxes[0][1][1]
+        if last_result is not None and first_label == last_result:
+            boxes = boxes[1:]
+        elif title_text and tape:
+            tape.append(("", title_text, "", "group"))
+        for op_sym, (_, label, value, kind) in boxes:
+            if kind == "grand":
+                total_at = len(tape)
+                tape.append((op_sym, label, value, "total"))
+            elif kind in ("total", "negative"):
+                suffix = "-negative" if kind == "negative" else ""
+                tape.append((op_sym, label, value, "subtotal" + suffix))
+            else:
+                tape.append((op_sym, label, value, "item"))
+        last_result = boxes[-1][1][1] if boxes else last_result
+    if total_at is None:
+        for i in range(len(tape) - 1, -1, -1):
+            if tape[i][3].startswith("subtotal"):
+                op_sym, label, value, kind = tape[i]
+                tape[i] = (op_sym, label, value, kind.replace("subtotal", "total"))
+                break
+    return calc_tape(tape, stamp=stamp, stamp_tone=stamp_tone, title=title, caption=caption)
 
 
 def selfcost_chain(
     dm: float, dl: float, mo_pct: float, to_pct: float,
     ao_pct: float, fo_pct: float, markup_pct: float,
+    check_total: float | None = None,
 ) -> str:
-    """The pålägg method with the student's numbers, per unit."""
+    """The pålägg method with the student's numbers, per unit.
+
+    ``check_total`` is the calculator's självkostnad per styck. When given,
+    the tape reconciles against it: the AVSTÄMT stamp when the sums agree to
+    the öre, else a red stamp with the difference.
+    """
     mo = dm * mo_pct / 100
     to = dl * to_pct / 100
     tvk = dm + mo + dl + to
@@ -278,7 +313,7 @@ def selfcost_chain(
     sk = tvk + ao + fo
     vinst = sk * markup_pct / 100
     pct = lambda p: format_percent(p / 100)  # noqa: E731
-    return chain_html([
+    rows = [
         (t("1. Tillverkningskostnad per styck"), [
             _box(t("Direkt material"), _kr(dm, 2)), _op("+"),
             _box(t("MO {0} av DM", pct(mo_pct)), _kr(mo, 2), "step"), _op("+"),
@@ -290,14 +325,27 @@ def selfcost_chain(
             _box(t("Tillverkningskostnad"), _kr(tvk, 2)), _op("+"),
             _box(t("AO {0}", pct(ao_pct)), _kr(ao, 2), "step"), _op("+"),
             _box(t("FO {0}", pct(fo_pct)), _kr(fo, 2), "step"), _op("="),
-            _box(t("Självkostnad"), _kr(sk, 2), "total"),
+            _box(t("Självkostnad"), _kr(sk, 2), "grand"),
         ]),
         (t("3. Pris per styck"), [
             _box(t("Självkostnad"), _kr(sk, 2)), _op("+"),
             _box(t("Vinstpålägg {0}", pct(markup_pct)), _kr(vinst, 2), "step"), _op("="),
             _box(t("Pris"), _kr(sk + vinst, 2), "total"),
         ]),
-    ], caption=t("AO och FO läggs på tillverkningskostnaden, MO på direkt material och TO på direkt lön."))
+    ]
+    stamp, tone = None, "ok"
+    if check_total is not None:
+        diff = sk - check_total
+        if abs(diff) < 0.005:
+            stamp = t("Avstämt")
+        else:
+            stamp, tone = t("Differens {0}", _kr(abs(diff), 2)), "diff"
+    return chain_html(
+        rows,
+        caption=t("AO och FO läggs på tillverkningskostnaden, MO på direkt material och TO på direkt lön."),
+        stamp=stamp,
+        stamp_tone=tone,
+    )
 
 
 def contribution_chain(pris: float, rorlig: float, fasta: float, volym: float) -> str:

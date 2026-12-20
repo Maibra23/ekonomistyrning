@@ -9,14 +9,23 @@ from typing import Any, Literal
 
 import plotly.graph_objects as go
 
-from utils.ui import CHART_CATEGORICAL, TOKENS, TOKENS_DARK
+from utils.ui import (
+    CHART_ACCENT,
+    CHART_ACCENT_DARK,
+    CHART_CATEGORICAL,
+    CHART_CATEGORICAL_DARK,
+    TOKENS,
+    TOKENS_DARK,
+)
 
 # Compatibility mapping used by the pages; values come from utils.ui.TOKENS.
-# "primary_light" (waterfall totals, secondary bars) uses the sky colour of
-# the categorical palette so it stays distinct from the navy primary.
+# "primary_light" (waterfall totals, the series that carries the answer) is
+# the brass accent, so totals stand out from the ink primary.
 COLORS = {
     "primary": TOKENS["primary"],
-    "primary_light": CHART_CATEGORICAL[3],
+    "primary_light": CHART_ACCENT,
+    "accent": CHART_ACCENT,
+    "secondary": CHART_CATEGORICAL[1],
     "success": TOKENS["positive"],
     "danger": TOKENS["negative"],
     "warning": TOKENS["caution"],
@@ -37,7 +46,7 @@ CHART_SEMANTIC = {
     "reference": TOKENS["reference"],
 }
 
-CHART_FONT = "Inter, system-ui, sans-serif"
+CHART_FONT = "IBM Plex Sans, system-ui, sans-serif"
 
 # Plotly toolbar settings shared by every chart (see show_chart).
 CHART_CONFIG: dict[str, Any] = {
@@ -123,7 +132,7 @@ def apply_layout(
         # room for both. Without a title only the legend needs space.
         margin={"l": 56, "r": 24, "t": 64 if title else 36, "b": 48},
         height=height,
-        colorway=list(CHART_CATEGORICAL),
+        colorway=list(CHART_CATEGORICAL_DARK if dark else CHART_CATEGORICAL),
         hoverlabel={
             "bgcolor": tk["canvas"],
             "bordercolor": tk["border"],
@@ -152,7 +161,12 @@ def apply_layout(
     return fig
 
 
-def show_chart(fig: go.Figure, *, key: str | None = None) -> None:
+def accent_color() -> str:
+    """CHART_ACCENT for the theme on screen (totals, the answer series)."""
+    return CHART_ACCENT_DARK if _is_dark_theme() else CHART_ACCENT
+
+
+def show_chart(fig: go.Figure, *, key: str | None = None, summary: str | None = None) -> None:
     """Render a Plotly figure full-width with the shared toolbar config.
 
     The figure title is drawn as HTML above the chart instead of inside it:
@@ -160,15 +174,23 @@ def show_chart(fig: go.Figure, *, key: str | None = None) -> None:
     legend rose into the title and long titles were cut. As HTML the title
     wraps, and the legend gets the top margin to itself (Plotly expands the
     margin for a legend outside the plot area).
+
+    Screen readers get a text summary before the chart: ``summary`` when
+    given, else "Diagram" and the title.
     """
     import html
 
     import streamlit as st  # local import keeps the module usable without Streamlit
 
+    from utils.i18n import t
+
     title = fig.layout.title.text
+    spoken = summary or (t("Diagram: {0}", title) if title else t("Diagram"))
+    head = f'<p class="eks-sr-only">{html.escape(str(spoken))}</p>'
     if title:
-        st.html(f'<div class="eks-chart-title">{html.escape(str(title))}</div>')
+        head += f'<div class="eks-chart-title" aria-hidden="true">{html.escape(str(title))}</div>'
         fig.update_layout(title_text=None, margin_t=36)
+    st.html(head)
     st.plotly_chart(fig, width="stretch", config=dict(CHART_CONFIG), key=key)
 
 

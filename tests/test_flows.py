@@ -130,7 +130,7 @@ def test_selfcost_chain_shows_every_step_with_numbers():
 
 def test_contribution_chain_loss_and_no_break_even():
     out = contribution_chain(100, 120, 50_000, 1_000)
-    assert "eks-chain-negative" in out
+    assert "eks-tape-negative" in out
     assert "Nollpunktsvolym" not in out
     assert "ingen nollpunkt" in out
     profit = contribution_chain(500, 280, 3_500_000, 25_000)

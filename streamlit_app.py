@@ -10,7 +10,7 @@ from __future__ import annotations
 import streamlit as st
 
 st.set_page_config(
-    page_title="Ekonomistyrning",
+    page_title="Ekonomistyrning, övningsmiljö i ekonomistyrning",
     page_icon=None,
     layout="wide",
     initial_sidebar_state="auto",
@@ -35,6 +35,9 @@ pages = {
     ],
     t("Övning"): [
         st.Page("pages/5_Kunskapstest.py", title=t("Kunskapstest"), url_path="Kunskapstest"),
+    ],
+    t("Om appen"): [
+        st.Page("pages/6_Integritet.py", title=t("Integritet"), url_path="Integritet"),
     ],
 }
 st.navigation(pages, position="hidden").run()

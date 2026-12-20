@@ -49,6 +49,15 @@ def _count(node, kind: str) -> int:
     return sum(1 for n in _walk(node) if getattr(n, "type", None) == kind)
 
 
+def _count_share(node) -> int:
+    """Share popovers only; the company chip is a popover too."""
+    return sum(
+        1 for n in _walk(node)
+        if getattr(n, "type", None) == "popover"
+        and "Dela dina siffror" in str(getattr(n.proto, "popover", None) or getattr(n, "label", ""))
+    )
+
+
 def _html(at: AppTest) -> list[str]:
     return [getattr(el.proto, "body", "") for el in at.get("html")]
 
@@ -57,8 +66,8 @@ def _html(at: AppTest) -> list[str]:
 def test_share_popover_sits_in_the_page_header(path):
     at = _run(path)
     header = at.main.children[0]
-    assert _count(header, "popover") == 1
-    assert _count(at.main, "popover") == 1
+    assert _count_share(header) == 1
+    assert _count_share(at.main) == 1
     assert any("eks-page-title" in body for body in _html(at))
 
 
