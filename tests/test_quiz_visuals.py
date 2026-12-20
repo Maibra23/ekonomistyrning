@@ -97,11 +97,11 @@ def test_quiz_page_shows_question_diagram_then_solution(monkeypatch):
     q = at.session_state["quiz_current"]
     assert "visual" in q
     body = _html(at)
-    assert "eks-tape-unknown" in body
+    assert "eks-tape-item eks-tape-unknown" in body
     at.number_input(key="quiz_answer_num").set_value(float(q["ratt_svar"])).run()
     at.button(key="quiz_submit").click().run()
     assert not at.exception, [e.message for e in at.exception]
     body = _html(at)
-    assert "eks-tape-unknown" not in body
-    assert "eks-tape-total" in body
+    assert "eks-tape-item eks-tape-unknown" not in body
+    assert "class=\"eks-tape-total" in body
     assert len(at.get("plotly_chart")) >= 1
