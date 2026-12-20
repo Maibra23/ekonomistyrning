@@ -1519,6 +1519,43 @@ a.eks-card:hover .eks-card-title { color: %(brass)s; }
     color: %(canvas)s;
 }
 .eks-card--ink .eks-card-role { color: %(brass_line)s; }
+/* Home: keyed containers are the cards, the page link sits inside. */
+div[class*="st-key-eks_mc_"] {
+    background: %(sheet)s;
+    border: 1px solid %(border)s;
+    border-radius: 6px;
+    padding: 20px;
+    gap: 10px;
+    height: 100%%;
+    min-height: 188px;
+}
+div[class*="st-key-eks_mc_"]:hover { border-color: %(primary)s; }
+div[class*="st-key-eks_mc_"] .eks-card { border: none; padding: 0; background: transparent; min-height: 0; }
+div[class*="st-key-eks_mc_"] div[data-testid="stPageLink"] a { padding-left: 0; }
+div[class*="st-key-eks_mc_"] div[data-testid="stPageLink"] p { font-weight: 600; font-size: 14px; }
+div.st-key-eks_mc_quiz { background: %(rule_strong)s; border-color: %(rule_strong)s; }
+.st-key-eks_mc_quiz .eks-card { background: transparent !important; }
+div.st-key-eks_mc_quiz div[data-testid="stPageLink"] a {
+    background: %(canvas)s;
+    border-radius: 6px;
+    padding: 0 18px;
+    min-height: 44px;
+    width: fit-content;
+}
+div.st-key-eks_mc_quiz div[data-testid="stPageLink"] p { color: %(text_primary)s; }
+.st-key-eks_hero_cta div[data-testid="stPageLink"] a {
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 6px;
+    border: 1px solid %(primary)s;
+}
+.st-key-eks_hero_cta div[data-testid="stPageLink"] p { font-size: 15px; font-weight: 500; }
+.st-key-eks_hero_cta > div:first-child div[data-testid="stPageLink"] a { background: %(primary)s; }
+.st-key-eks_hero_cta > div:first-child div[data-testid="stPageLink"] p { color: %(canvas)s; }
+.st-key-eks_hero_cta > div:first-child div[data-testid="stPageLink"] a:hover {
+    background: color-mix(in srgb, %(primary)s 92%%, white);
+}
+.st-key-eks_hero_cta div[data-testid="stPageLink"] a:hover { background: %(surface_muted)s; }
 .st-key-eks_module_cards { align-items: stretch !important; }
 .st-key-eks_module_cards > div { flex: 1 1 170px !important; min-width: 0; }
 .eks-steps {
