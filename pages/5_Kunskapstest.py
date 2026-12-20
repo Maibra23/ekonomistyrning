@@ -62,6 +62,7 @@ from utils.ui import (
     footer_note,
     inject_css,
     kpi_card,
+    module_footer,
     page_header,
     render_kpi_row,
     render_session_cap_card,
@@ -114,12 +115,8 @@ FALLBACK_BANK = _load_fallback()
 # No share link on this page, so the header's action slot stays empty. It
 # holds no widget: "Generera fråga" must stay the first button on the page.
 page_header(
-    eyebrow=t("KUNSKAPSTEST"),
-    title=t("Kunskapstest"),
-    subtitle=(
-        t("Testa dina kunskaper med dynamiskt genererade frågor. "
-        "Välj ämnesområde, svårighetsgrad och frågetyp.")
-    ),
+    eyebrow=t("05 · KUNSKAPSTEST"),
+    title=t("Hur säker är du på metoderna?"),
 )
 
 if get_lang() == "en":
@@ -394,6 +391,15 @@ if st.button(
         st.error(t("Kunde inte generera en fråga. Försök igen."))
 
 
+# No module opens empty: the first visit shows one sample question built
+# by the offline generator (no explanation service call).
+if st.session_state.get("quiz_current") is None and not st.session_state.get("quiz_sample_shown"):
+    st.session_state["quiz_sample_shown"] = True
+    _sample = _offline_question(kapitelkluster, difficulty, question_type)
+    if _sample:
+        st.session_state["quiz_current"] = _sample
+        st.session_state["quiz_answered"] = False
+
 # ---------------------------------------------------------------------------
 # Render current question (quiz card)
 # ---------------------------------------------------------------------------
@@ -429,13 +435,15 @@ if q:
     if qtype == "flerval" and q.get("alternativ"):
         alt_list: list[str] = list(q["alternativ"])
         letters = _ANSWER_LETTERS
-        user_answer = st.radio(
-            t("Välj svar:"),
-            options=list(range(len(alt_list))),
-            format_func=lambda i: f"{letters[i]}. {alt_list[i]}",
-            key="quiz_answer_radio",
-            index=None,
-        )
+        # Answers as full width selectable cards (CSS: .st-key-quiz_answers).
+        with st.container(key="quiz_answers"):
+            user_answer = st.radio(
+                t("Välj svar:"),
+                options=list(range(len(alt_list))),
+                format_func=lambda i: f"{letters[i]}. {alt_list[i]}",
+                key="quiz_answer_radio",
+                index=None,
+            )
     else:
         enhet = q.get("enhet") or ""
         enhet_hint = t("Svaret anges i {0}.", enhet) if enhet else None
@@ -734,4 +742,5 @@ else:
         "sparas i webbadressen så att de överlever en omladdning.")
     )
 
+module_footer("quiz")
 st.html(footer_note(updated=APP_UPDATED))

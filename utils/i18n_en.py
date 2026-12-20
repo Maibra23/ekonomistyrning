@@ -1559,4 +1559,6 @@ EN: dict[str, str] = {
     "moduler med Excelexport": "modules with Excel export",
     "svenskt och engelskt gränssnitt": "Swedish and English interface",
     "Öppen källkod": "Open source",
+    "05 · KUNSKAPSTEST": "05 · KNOWLEDGE TEST",
+    "Hur säker är du på metoderna?": "How confident are you with the methods?",
 }
