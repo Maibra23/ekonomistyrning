@@ -968,8 +968,14 @@ div[data-testid="stHtml"] > .eks-kpi:only-child {
 }
 .eks-stamp-line {
     display: flex;
-    justify-content: flex-end;
-    padding: 8px 12px 16px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 4px 0 16px;
+    font-family: %(font_ui)s;
+    font-size: 14px;
+    color: %(text_secondary)s;
 }
 
 /* === Ledger and statement tables ===
@@ -2509,9 +2515,15 @@ def calc_tape(
     )
 
 
+class SafeHTML(str):
+    """Component HTML built by this module (a chip), inserted without escaping."""
+
+
 def _ledger_cell(value: object) -> str:
     if value is None or value == "":
         return '<td class="eks-num"></td>'
+    if isinstance(value, SafeHTML):
+        return f'<td class="eks-num">{value}</td>'
     return f'<td class="eks-num">{html.escape(str(value))}</td>'
 
 
@@ -2642,7 +2654,7 @@ def variance_chip(amount: float, direction: str | None = None, *, decimals: int 
         text = format_signed_sek(amount, decimals)
         glyph = "▲" if amount > 0 else "▼"
     glyph_html = f'<span aria-hidden="true">{glyph}</span>' if glyph else ""
-    return (
+    return SafeHTML(
         f'<span class="eks-pill eks-pill--{tone}">'
         f'<span class="eks-mono">{html.escape(text)}</span>{glyph_html}{html.escape(t(word))}</span>'
     )

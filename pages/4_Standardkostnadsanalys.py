@@ -9,12 +9,14 @@ everything up.
 """
 from __future__ import annotations
 
+import html
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from utils.charts import COLORS, apply_layout, show_chart
+from utils.charts import COLORS, accent_color, apply_layout, show_chart
 from utils.explain import interpret_variances, steps_fixed_overhead, steps_variance
 from utils.export import table_range
 from utils.formatting import (
@@ -65,13 +67,17 @@ from utils.tables import fin_dataframe
 from utils.tutor import render_tutor_explanation, tutor_panel
 from utils.ui import (
     APP_UPDATED,
+    callout,
     footer_note,
     inject_css,
     kpi_card,
+    ledger_table,
+    module_footer,
     page_header,
     render_kpi_row,
     render_sidebar,
-    status_pill,
+    stamp,
+    variance_chip,
 )
 
 _XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -341,22 +347,8 @@ if st.session_state.pop("_reset_sk", False):
 
 # The right-hand slot gets the share popover at the end of the script.
 header_actions = page_header(
-    eyebrow=t("AVVIKELSEANALYS"),
-    title=t("Standardkostnadsanalys"),
-    subtitle=(
-        t("Analysera avvikelser mellan standardkostnad och verkligt utfall. "
-        "Bryt ner i volym-, pris- och effektivitetsavvikelser för rörliga kostnader, "
-        "och i budget- och volymavvikelse för fasta omkostnader.")
-    ),
-)
-
-# Sign convention, visible on every tab (the bottom caption stays too).
-st.html(
-    '<div class="eks-sign-legend" style="display:flex;flex-wrap:wrap;'
-    'align-items:center;gap:6px 14px;margin:2px 0 10px 0;font-size:0.85rem;">'
-    f'<span>{status_pill(t("Ofördelaktig ▲"), "negative", glyph="")} {t("positivt belopp")}</span>'
-    f'<span>{status_pill(t("Fördelaktig ▼"), "positive", glyph="")} {t("negativt belopp")}</span>'
-    "</div>"
+    eyebrow=t("04 · AVVIKELSEANALYS"),
+    title=t("Var uppstod avvikelserna?"),
 )
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
@@ -526,7 +518,7 @@ with tab1:
             connector=dict(line=dict(color=COLORS["neutral"])),
             increasing=dict(marker=dict(color=COLORS["danger"])),
             decreasing=dict(marker=dict(color=COLORS["success"])),
-            totals=dict(marker=dict(color=COLORS["primary"])),
+            totals=dict(marker=dict(color=accent_color())),
             text=[
                 format_sek(totals["standard_kostnad"]),
                 *[format_sek(totals[c]) for c in _COMPONENTS],
@@ -551,29 +543,42 @@ with tab1:
             fig_items = _standard_vs_actual(items)
         show_chart(fig_items)
 
-        fin_dataframe(
-            pd.DataFrame({
-                "Kostnadsslag": summary_df["komponent"],
-                **{_COMPONENT_LABELS[c]: summary_df[c] for c in _COMPONENTS},
-                "Totalt": summary_df["total"],
-                "F/O": summary_df["total"].map(_fo_label),
-            }),
-            money=[*(_COMPONENT_LABELS[c] for c in _COMPONENTS), "Totalt"],
-            text=["Kostnadsslag", "F/O"],
-            total_row="Summa",
-        )
+        # Every variance as amount, glyph and word; the total row is the
+        # sum of the cost types.
+        def _amt(value: float) -> str:
+            return display_minus(format_number(float(value), 0))
 
+        st.html(ledger_table(
+            [t("Kostnadsslag"), *[t(_COMPONENT_LABELS[c]) for c in _COMPONENTS], t("Totalt")],
+            [
+                [t(str(row["komponent"])), *[_amt(row[c]) for c in _COMPONENTS], variance_chip(float(row["total"]))]
+                for _, row in summary_df.iterrows()
+            ],
+            total_row=[
+                t("Summa"), *[_amt(totals[c]) for c in _COMPONENTS], variance_chip(totals["total"]),
+            ],
+            caption=t("Avvikelser per kostnadsslag"),
+            meta=t("Belopp i kronor. Positivt belopp är ofördelaktigt."),
+        ))
+
+        # The reconciliation line: the three components must add up to the
+        # total variance. The stamp is shown only where the app checks it.
+        _comp_sum = sum(totals[c] for c in _COMPONENTS)
+        _rec_diff = _comp_sum - totals["total"]
+        _rec_text = t(
+            "Volymavvikelse + prisavvikelse + effektivitetsavvikelse = {0}, lika med total avvikelse {1}.",
+            display_minus(format_sek(_comp_sum)),
+            display_minus(format_sek(totals["total"])),
+        )
         if totals["reconciliation_ok"]:
-            st.caption(
-                t(
-                    "Avstämning OK: Volymavvikelse + Prisavvikelse + Effektivitetsavvikelse = {0} (total avvikelse).",
-                    format_sek(totals['total']),
-                )
-            )
+            st.html(f'<div class="eks-stamp-line"><span>{html.escape(_rec_text)}</span>{stamp(t("Avstämt"))}</div>')
         else:
-            st.warning(
-                t("Avstämning: Komponenterna summerar inte exakt till totalavvikelsen. "
-                "Kontrollera inmatade värden.")
+            st.html(
+                '<div class="eks-stamp-line"><span>'
+                + html.escape(t("Komponenterna summerar inte exakt till totalavvikelsen. Kontrollera inmatade värden."))
+                + "</span>"
+                + stamp(t("Differens {0}", format_sek(abs(_rec_diff), 2)), "diff")
+                + "</div>"
             )
 
         # The formulas with the student's own numbers: what they need for
@@ -757,7 +762,11 @@ with tab2:
                 format_sek(abs(fast_result["volymavvikelse"])),
             ))
         if parts:
-            (st.error if fast_result["total"] > 0 else st.success)(" ".join(parts))
+            st.html(callout(
+                "negative" if fast_result["total"] > 0 else "positive",
+                t("Ofördelaktigt totalt.") if fast_result["total"] > 0 else t("Fördelaktigt totalt."),
+                " ".join(parts),
+            ))
         else:
             st.info(t("Inga avvikelser. Utfallet matchar budget och normalvolym."))
 
@@ -1366,4 +1375,5 @@ with tab5:
 # Rendered last (after every save_state) into the header's action slot.
 render_share_link(header_actions)
 
+module_footer("standardkostnad")
 st.html(footer_note(updated=APP_UPDATED))

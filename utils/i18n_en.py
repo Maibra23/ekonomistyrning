@@ -1524,4 +1524,12 @@ EN: dict[str, str] = {
     "Skulder och eget kapital": "Equity and liabilities",
     "Tillgångar": "Assets",
     "Tillgångar {0} mot skulder och eget kapital {1}, differens {2}. Justera de ingående posterna, till exempel eget kapital, så att båda sidorna blir lika stora. Utgående balans kan inte gå ihop förrän ingående balans gör det.": "Assets {0} against equity and liabilities {1}, difference {2}. Adjust the opening items, for example equity, so that both sides are equal. The closing balance cannot add up until the opening balance does.",
+    "04 · AVVIKELSEANALYS": "04 · VARIANCE ANALYSIS",
+    "Avvikelser per kostnadsslag": "Variances per cost type",
+    "Belopp i kronor. Positivt belopp är ofördelaktigt.": "Amounts in SEK. A positive amount is unfavourable.",
+    "Fördelaktigt totalt.": "Favourable in total.",
+    "Komponenterna summerar inte exakt till totalavvikelsen. Kontrollera inmatade värden.": "The components do not add up exactly to the total variance. Check the values entered.",
+    "Ofördelaktigt totalt.": "Unfavourable in total.",
+    "Var uppstod avvikelserna?": "Where did the variances arise?",
+    "Volymavvikelse + prisavvikelse + effektivitetsavvikelse = {0}, lika med total avvikelse {1}.": "Volume variance + price variance + efficiency variance = {0}, equal to the total variance {1}.",
 }
