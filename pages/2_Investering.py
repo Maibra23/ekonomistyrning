@@ -1465,9 +1465,15 @@ with tab4:
             mc_cf_means_tup = tuple(mc_cf_df["Medel (kr)"].tolist())
             mc_cf_stds_tup = tuple(mc_cf_df["Std (kr)"].tolist())
 
-            # Run only on explicit button press: no surprise
-            # 10 000-draw simulation on first page visit.
-            if run_sim:
+            # No module opens empty: on the first visit one light run with
+            # 5 000 draws uses the parameters prefilled from the basic tab.
+            # After that the simulation runs only on the button.
+            first_open = (
+                st.session_state.get("mc_last_result") is None
+                and not st.session_state.get("mc_auto_ran", False)
+            )
+            if run_sim or first_open:
+                st.session_state["mc_auto_ran"] = True
                 with st.spinner(t("Kör Monte Carlo-simulering...")):
                     mc_result = _run_monte_carlo(
                         inv_mean=mc_inv_mean,
@@ -1476,7 +1482,7 @@ with tab4:
                         cf_stds=mc_cf_stds_tup,
                         rate_mean=mc_rate_mean / 100.0,
                         rate_std=mc_rate_std / 100.0,
-                        n_sims=n_sims,
+                        n_sims=n_sims if run_sim else 5_000,
                         cf_corr=mc_corr,
                     )
                     st.session_state["mc_last_result"] = mc_result
