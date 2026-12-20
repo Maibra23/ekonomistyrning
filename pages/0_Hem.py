@@ -53,7 +53,7 @@ CALCULATION_METHODS: tuple[str, ...] = (
 )
 # Automated tests in tests/ at release (pytest, v1.0.0). Updated by hand at
 # each release; the suite is not run on the server.
-TEST_COUNT = 3389
+TEST_COUNT = 3391
 
 
 def _fmt_int(value: int) -> str:

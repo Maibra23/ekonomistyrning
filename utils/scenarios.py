@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import random
 import uuid
 from typing import Any
@@ -574,6 +575,45 @@ def _extract_json_object(raw: str) -> dict[str, Any]:
 # Public API
 # ---------------------------------------------------------------------------
 
+# Amounts the pages enter in "kr/styck" fields. A model sometimes returns
+# the total for the whole volume instead (5 200 000 kr of material "per
+# unit"), which made every result absurd.
+_PER_UNIT_KEYS: dict[str, tuple[str, ...]] = {
+    "kalkyl_sjalvkostnad": ("direkt_material", "direkt_lon"),
+    "kalkyl_bidrag": ("pris_per_styck", "rorlig_kostnad_per_styck"),
+}
+# Above this a "per unit" amount is treated as a total for the volume.
+PER_UNIT_MAX_KR = 100_000.0
+
+
+def normalize_per_unit_amounts(module: str, scenario: dict[str, Any]) -> bool:
+    """Check and repair per unit amounts in a generated scenario, in place.
+
+    An amount above ``PER_UNIT_MAX_KR`` with a volume above one is read as a
+    total and divided by the volume. Returns False when the amounts are
+    still not plausible (negative, not numbers, or too large), so the
+    caller can fall back to an offline scenario.
+    """
+    keys = _PER_UNIT_KEYS.get(module)
+    if not keys:
+        return True
+    try:
+        volym = float(scenario["volym"])
+        values = {k: float(scenario[k]) for k in keys}
+    except (KeyError, TypeError, ValueError):
+        return False
+    if not math.isfinite(volym) or volym < 1:
+        return False
+    if any(not math.isfinite(v) or v < 0 for v in values.values()):
+        return False
+    if volym > 1 and any(v > PER_UNIT_MAX_KR for v in values.values()):
+        values = {k: round(v / volym, 2) for k, v in values.items()}
+    if any(v > PER_UNIT_MAX_KR for v in values.values()):
+        return False
+    scenario.update(values)
+    return True
+
+
 def list_modules_for_scenarios() -> list[str]:
     """Return the supported module identifiers for scenario generation."""
     return list(SUPPORTED_SCENARIO_MODULES)
@@ -653,6 +693,9 @@ def generate_scenario_with_source(
     missing = [key for key in required if key not in parsed]
     if missing:
         logger.warning("Scenario for %s built offline, keys missing: %s", module, missing)
+        return _fallback_for(module, difficulty, company), False
+    if not normalize_per_unit_amounts(module, parsed):
+        logger.warning("Scenario for %s built offline, implausible per unit amounts", module)
         return _fallback_for(module, difficulty, company), False
     profile = normalize_profile(parsed.get("foretag_profil"))
     if profile is None and not company:

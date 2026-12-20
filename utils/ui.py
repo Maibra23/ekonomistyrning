@@ -1860,6 +1860,13 @@ div.st-key-eks_mc_quiz div[data-testid="stPageLink"] p { color: %(text_primary)s
     }
 }
 
+/* iOS Safari links long digit groups as phone numbers; figures stay text. */
+a[href^="tel:"] {
+    color: inherit !important;
+    text-decoration: none !important;
+    pointer-events: none;
+}
+
 /* === Accessibility === */
 .eks-tip:focus-visible,
 div[data-testid="stPageLink"] a:focus-visible,
@@ -2021,6 +2028,11 @@ def set_document_lang() -> None:
     st.html(
         "<script>"
         f"document.documentElement.lang = '{lang}';"
+        "if (!document.querySelector('meta[name=format-detection]')) {"
+        "  var m = document.createElement('meta');"
+        "  m.name = 'format-detection'; m.content = 'telephone=no';"
+        "  document.head.appendChild(m);"
+        "}"
         "if (!window.__eksNavClose) {"
         "  window.__eksNavClose = true;"
         "  document.addEventListener('click', function (e) {"

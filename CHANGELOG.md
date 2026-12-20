@@ -29,6 +29,6 @@ Första fullständiga versionen av Ekonomistyrning.
 * Python 3.12 överallt och separata krav för körning och utveckling.
 * Ett schemalagt jobb öppnar den publicerade appen i en webbläsare var sjätte timme och väcker den om den sover.
 * Webbläsarscenarier med REA kontrollerar varje sida före release, se `qa/REPORT.md`.
-* 3 389 automatiska tester, bland annat kontrastkrav för varje färg i båda teman.
+* 3 391 automatiska tester, bland annat kontrastkrav för varje färg i båda teman.
 * En valfri Dockerfile för drift utanför Streamlit Community Cloud.
 * Interna planeringsdokument är borttagna ur huvudgrenen.

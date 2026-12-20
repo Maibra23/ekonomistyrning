@@ -886,7 +886,9 @@ _MODULE_SCHEMAS = {
         '  "ao_pct": 0,\n'
         '  "fo_pct": 0,\n'
         '  "volym": 0\n'
-        '}'
+        '}\n'
+        'direkt_material och direkt_lon är kronor PER STYCK (normalt 10 till '
+        '20 000 kr), inte totalt för hela volymen. volym är antal styck per år.'
     ),
     "kalkyl_bidrag": (
         '{\n'
@@ -896,7 +898,9 @@ _MODULE_SCHEMAS = {
         '  "rorlig_kostnad_per_styck": 0,\n'
         '  "fasta_kostnader": 0,\n'
         '  "volym": 0\n'
-        '}'
+        '}\n'
+        'pris_per_styck och rorlig_kostnad_per_styck är kronor PER STYCK, '
+        'fasta_kostnader är kronor per år totalt och volym är antal styck per år.'
     ),
     "kalkyl_abc": (
         '{\n'

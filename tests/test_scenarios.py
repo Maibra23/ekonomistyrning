@@ -458,3 +458,17 @@ class TestCompanyContinuity:
             company={"foretag_namn": "Nordvik Industri AB", "beskrivning": ""},
         )
         assert result["foretag_namn"] == "Nordvik Industri AB"
+
+
+def test_generated_totals_are_turned_back_into_per_unit_amounts():
+    from utils.scenarios import normalize_per_unit_amounts
+
+    # The model returned the totals for 500 units instead of kr per styck.
+    scenario = {"direkt_material": 5_200_000, "direkt_lon": 3_800_000, "volym": 500}
+    assert normalize_per_unit_amounts("kalkyl_sjalvkostnad", scenario)
+    assert scenario["direkt_material"] == 10_400.0 and scenario["direkt_lon"] == 7_600.0
+    # Plausible per unit amounts are left alone; nonsense is rejected.
+    ok = {"pris_per_styck": 599, "rorlig_kostnad_per_styck": 325, "volym": 35_000}
+    assert normalize_per_unit_amounts("kalkyl_bidrag", ok) and ok["pris_per_styck"] == 599
+    assert not normalize_per_unit_amounts("kalkyl_bidrag", {"pris_per_styck": -1, "rorlig_kostnad_per_styck": 1, "volym": 10})
+    assert not normalize_per_unit_amounts("kalkyl_sjalvkostnad", {"direkt_material": 5e9, "direkt_lon": 1, "volym": 1})
