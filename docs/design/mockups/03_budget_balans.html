@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<!-- Reference mockup for the Ekonomistyrning redesign. Static HTML, not app code. -->
+<meta charset="utf-8">
+<title>Budget, balansbudget</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#FBF9F4}
+a{color:#1B2433}a:hover{color:#8A5A12}
+.num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.tk{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.tk th,.tk td{padding:10px 10px;border-bottom:1px solid #EEE8DC}
+.tk td{white-space:nowrap}
+.tk thead th{border-bottom:1px solid #1B2433;font-size:12px;font-weight:600;letter-spacing:0.6px;color:#4A5262}
+.tk tfoot th,.tk tfoot td{border-top:1px solid #1B2433;border-bottom:3px double #1B2433;font-weight:600}
+</style>
+</head>
+<body>
+
+
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;background:#FBF9F4;color:#1B2433;font-family:'IBM Plex Sans',system-ui,sans-serif">
+
+<nav aria-label="Moduler" style="flex:0 0 256px;background:#F3EFE6;border-right:1px solid #E4DDCE;box-sizing:border-box;padding:32px 0 24px 24px;display:flex;flex-direction:column;gap:28px">
+<div style="padding-right:24px"><div style="font-family:Newsreader,serif;font-size:24px;font-weight:600">Ekonomistyrning</div><div style="font-size:13px;color:#4A5262;margin-top:4px">Övningsmiljö med dina egna siffror</div></div>
+<div style="display:flex;flex-direction:column;gap:2px;font-size:14px">
+<a href="01_hem.html" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none"><span class="num" style="color:#60656F;font-size:12px">00</span>Översikt</a>
+<a href="02_kalkylering.html" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none"><span class="num" style="color:#60656F;font-size:12px">01</span>Kalkylering</a>
+<a href="#" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none"><span class="num" style="color:#60656F;font-size:12px">02</span>Investering</a>
+<a href="#" aria-current="page" style="display:flex;gap:14px;padding:11px 16px;background:#FFFFFF;border:1px solid #E4DDCE;border-right:none;margin-right:-1px;border-radius:6px 0 0 6px;font-weight:600;text-decoration:none"><span class="num" style="color:#8A5A12;font-size:12px">03</span>Budget</a>
+<a href="#" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none"><span class="num" style="color:#60656F;font-size:12px">04</span>Avvikelseanalys</a>
+<a href="#" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none;margin-top:12px"><span class="num" style="color:#60656F;font-size:12px">05</span>Kunskapstest</a>
+</div>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 48px 48px">
+<div style="max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:28px">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+<div class="num" style="font-size:12px;color:#8A5A12;letter-spacing:1px">03 · BUDGET · BERGSLAGENS TILLVERKNING AB</div>
+<h1 style="margin:0;font-family:Newsreader,serif;font-weight:500;font-size:42px;letter-spacing:-0.5px">Går budgeten ihop?</h1>
+</header>
+
+<ol aria-label="Budgetens steg" style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid #1B2433;border-bottom:1px solid #E4DDCE">
+<li><a href="#" style="display:flex;flex-direction:column;gap:4px;padding:14px 14px 14px 0;text-decoration:none"><span class="num" style="font-size:12px;color:#1D6B44">1 ✓ Klar</span><span style="font-weight:600;font-size:15px">Resultatbudget</span><span class="num" style="font-size:13px;color:#4A5262">Årets resultat 1 588 000</span></a></li>
+<li><a href="#" style="display:flex;flex-direction:column;gap:4px;padding:14px;border-left:1px solid #E4DDCE;text-decoration:none"><span class="num" style="font-size:12px;color:#1D6B44">2 ✓ Klar</span><span style="font-weight:600;font-size:15px">Likviditetsbudget</span><span class="num" style="font-size:13px;color:#4A5262">Likvida medel UB 2 204 438</span></a></li>
+<li><a href="#" aria-current="step" style="display:flex;flex-direction:column;gap:4px;padding:14px;border-left:1px solid #E4DDCE;background:#FFFFFF;box-shadow:inset 0 -3px 0 #B07D2B;text-decoration:none"><span class="num" style="font-size:12px;color:#8A5A12">3 · Pågår</span><span style="font-weight:600;font-size:15px">Balansbudget</span><span class="num" style="font-size:13px;color:#4A5262">I balans</span></a></li>
+<li><a href="#" style="display:flex;flex-direction:column;gap:4px;padding:14px;border-left:1px solid #E4DDCE;text-decoration:none"><span class="num" style="font-size:12px;color:#60656F">4</span><span style="font-weight:600;font-size:15px">Nyckeltal</span><span class="num" style="font-size:13px;color:#4A5262">Soliditet 71,6 %</span></a></li>
+<li><a href="#" style="display:flex;flex-direction:column;gap:4px;padding:14px;border-left:1px solid #E4DDCE;text-decoration:none"><span class="num" style="font-size:12px;color:#60656F">5</span><span style="font-weight:600;font-size:15px">Månadsbudget</span><span class="num" style="font-size:13px;color:#4A5262">Ingen månad negativ</span></a></li>
+</ol>
+
+<div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+
+<aside style="flex:1 1 250px;max-width:270px;display:flex;flex-direction:column;gap:16px">
+<div style="background:#FFFFFF;border:1px solid #E4DDCE;border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div style="font-family:Newsreader,serif;font-size:19px;font-weight:600">Hämtat från tidigare steg</div>
+<div style="display:flex;flex-direction:column;gap:2px;font-size:13px"><span style="color:#60656F">Steg 1, resultatbudget</span><span style="display:flex;justify-content:space-between"><span>Årets resultat</span><span class="num">1 588 000</span></span><span style="color:#8A5A12">till eget kapital</span></div>
+<div style="height:1px;background:#EEE8DC"></div>
+<div style="display:flex;flex-direction:column;gap:2px;font-size:13px"><span style="color:#60656F">Steg 1, resultatbudget</span><span style="display:flex;justify-content:space-between"><span>Avskrivningar</span><span class="num">600 000</span></span><span style="color:#8A5A12">minskar anläggningstillgångar</span></div>
+<div style="height:1px;background:#EEE8DC"></div>
+<div style="display:flex;flex-direction:column;gap:2px;font-size:13px"><span style="color:#60656F">Steg 2, likviditetsbudget</span><span style="display:flex;justify-content:space-between"><span>Likvida medel UB</span><span class="num">2 204 438</span></span><span style="color:#8A5A12">till likvida medel</span></div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E4DDCE;border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div style="font-family:Newsreader,serif;font-size:19px;font-weight:600">Ingående balans</div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">Anläggningstillgångar IB<span style="display:flex;align-items:center;height:44px;border:1px solid #958B76;border-radius:4px;padding:0 12px;gap:8px"><input value="3 000 000" aria-label="Anläggningstillgångar, ingående balans i kronor" style="border:0;outline:0;flex:1;min-width:0;text-align:right;font:500 15px 'IBM Plex Mono',monospace;color:#1B2433"><span style="color:#60656F">kr</span></span></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">Eget kapital IB<span style="display:flex;align-items:center;height:44px;border:1px solid #958B76;border-radius:4px;padding:0 12px;gap:8px"><input value="3 200 000" aria-label="Eget kapital, ingående balans i kronor" style="border:0;outline:0;flex:1;min-width:0;text-align:right;font:500 15px 'IBM Plex Mono',monospace;color:#1B2433"><span style="color:#60656F">kr</span></span></label>
+<button style="height:40px;border:0;background:none;font:inherit;font-size:13px;color:#4A5262;text-decoration:underline;text-align:left;padding:0">Visa alla sju poster</button>
+</div>
+</aside>
+
+<section aria-label="Balansbudget som T-konto" style="flex:999 1 560px;min-width:0;position:relative;background:#FFFFFF;border:1px solid #E4DDCE;border-radius:6px;padding:24px 24px 32px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #1B2433;padding-bottom:12px">
+<span style="font-family:Newsreader,serif;font-size:22px;font-weight:600">Balansbudget</span>
+<span style="font-size:13px;color:#60656F">Belopp i kronor · IB och UB</span>
+</div>
+<div style="display:flex;flex-wrap:wrap">
+<div style="flex:1 1 300px;min-width:0;padding-right:16px;border-right:3px solid #1B2433">
+<table class="tk" style="width:100%">
+<thead><tr><th scope="col" style="width:52%;text-align:left">TILLGÅNGAR</th><th scope="col" style="width:22%;text-align:right">IB</th><th scope="col" style="width:26%;text-align:right">UB</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align:left;font-weight:400">Anläggningstillgångar</th><td class="num" style="text-align:right;color:#60656F">3 000 000</td><td class="num" style="text-align:right">2 900 000</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Lager</th><td class="num" style="text-align:right;color:#60656F">500 000</td><td class="num" style="text-align:right">591 782</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Kundfordringar</th><td class="num" style="text-align:right;color:#60656F">800 000</td><td class="num" style="text-align:right">986 301</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Likvida medel</th><td class="num" style="text-align:right;color:#60656F">500 000</td><td class="num" style="text-align:right;background:#FFF1B8">2 204 438</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" style="text-align:left">Summa tillgångar</th><td class="num" style="text-align:right">4 800 000</td><td class="num" style="text-align:right">6 682 521</td></tr></tfoot>
+</table>
+</div>
+<div style="flex:1 1 300px;min-width:0;padding-left:16px">
+<table class="tk" style="width:100%">
+<thead><tr><th scope="col" style="width:52%;text-align:left">SKULDER OCH EK</th><th scope="col" style="width:22%;text-align:right">IB</th><th scope="col" style="width:26%;text-align:right">UB</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align:left;font-weight:400">Eget kapital</th><td class="num" style="text-align:right;color:#60656F">3 200 000</td><td class="num" style="text-align:right;background:#FFF1B8">4 788 000</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Långfristiga skulder</th><td class="num" style="text-align:right;color:#60656F">1 200 000</td><td class="num" style="text-align:right">1 500 000</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Leverantörsskulder</th><td class="num" style="text-align:right;color:#60656F">400 000</td><td class="num" style="text-align:right">394 521</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400;color:#60656F">Kortfristiga lån</th><td class="num" style="text-align:right;color:#60656F">0</td><td class="num" style="text-align:right;color:#60656F">0</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" style="text-align:left">Summa skulder och EK</th><td class="num" style="text-align:right">4 800 000</td><td class="num" style="text-align:right">6 682 521</td></tr></tfoot>
+</table>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:16px;margin-top:24px;font-size:14px;color:#4A5262">
+<span style="display:inline-flex;align-items:center;gap:8px;color:#1D6B44;font-weight:600"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9.5 L7 13.5 L15 4.5" fill="none" stroke="#1D6B44" stroke-width="2"/></svg>Tillgångar = skulder + eget kapital</span>
+<span>Differens <b class="num" style="font-weight:500;color:#1B2433">0 kr</b></span>
+<span>Gulmarkerat är hämtat från steg 1 och 2</span>
+</div>
+<div aria-label="I balans" style="position:absolute;right:28px;top:-16px;transform:rotate(-6deg);border:2px solid #8A5A12;color:#8A5A12;background:#FBF9F4;border-radius:4px;padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:2px">I BALANS</div>
+</section>
+</div>
+
+<div style="display:flex;justify-content:space-between;border-top:1px solid #E4DDCE;padding-top:20px">
+<a href="#" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border:1px solid #1B2433;border-radius:6px;font-size:14px;font-weight:500;text-decoration:none"><span aria-hidden="true">←</span> Likviditetsbudget</a>
+<a href="#" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;background:#1B2433;color:#FFFFFF;border-radius:6px;font-size:14px;font-weight:500;text-decoration:none">Nyckeltal <span aria-hidden="true">→</span></a>
+</div>
+
+</div>
+</main>
+</div>
+
+
+</body>
+</html>

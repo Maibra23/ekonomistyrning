@@ -46,3 +46,9 @@ data/.llm_daily_usage.json
 # Local development settings
 .cursor/
 .claude/
+
+# QA capture output (qa/rea/run_scenarios.py, qa/live_check.py)
+qa/out/
+
+# Implementation package
+*.zip

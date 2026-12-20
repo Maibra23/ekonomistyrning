@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<!-- Reference mockup for the Ekonomistyrning redesign. Static HTML, not app code. -->
+<meta charset="utf-8">
+<title>Komponenter och tokens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+.num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.sw{display:flex;flex-direction:column;gap:6px;font-size:12px}
+.sw i{display:block;height:56px;border-radius:4px;border:1px solid #E4DDCE}
+.h{font-family:Newsreader,serif;font-size:24px;font-weight:600;margin:0 0 16px}
+.lbl{font-size:11px;font-weight:600;letter-spacing:1.2px;color:#60656F;margin-bottom:8px}
+</style>
+</head>
+<body>
+
+
+<div style="width:1440px;height:1500px;box-sizing:border-box;padding:56px 64px;background:#FBF9F4;color:#1B2433;font-family:'IBM Plex Sans',system-ui,sans-serif;display:flex;flex-direction:column;gap:44px">
+
+<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px double #1B2433;padding-bottom:16px">
+<h1 style="margin:0;font-family:Newsreader,serif;font-weight:500;font-size:44px">Huvudboken, komponenter och tokens</h1>
+<span class="num" style="font-size:13px;color:#60656F">v1.0 · ersätter TOKENS i utils/ui.py</span>
+</div>
+
+<section>
+<h2 class="h">Färg</h2>
+<div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:16px">
+<div class="sw"><i style="background:#FBF9F4"></i><b>paper</b><span class="num">#FBF9F4</span></div>
+<div class="sw"><i style="background:#FFFFFF"></i><b>sheet</b><span class="num">#FFFFFF</span></div>
+<div class="sw"><i style="background:#F3EFE6"></i><b>binder</b><span class="num">#F3EFE6</span></div>
+<div class="sw"><i style="background:#E4DDCE"></i><b>rule</b><span class="num">#E4DDCE</span></div>
+<div class="sw"><i style="background:#1B2433"></i><b>ink</b><span class="num">#1B2433</span></div>
+<div class="sw"><i style="background:#4A5262"></i><b>ink_2</b><span class="num">#4A5262</span></div>
+<div class="sw"><i style="background:#8A5A12"></i><b>brass</b><span class="num">#8A5A12</span></div>
+<div class="sw"><i style="background:#FFF1B8"></i><b>marker</b><span class="num">#FFF1B8</span></div>
+<div class="sw"><i style="background:#B07D2B"></i><b>brass_line</b><span class="num">#B07D2B</span></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:16px;margin-top:16px">
+<div class="sw"><i style="background:#1D6B44"></i><b>favourable</b><span class="num">#1D6B44</span></div>
+<div class="sw"><i style="background:#E5F2EA"></i><b>favourable_bg</b><span class="num">#E5F2EA</span></div>
+<div class="sw"><i style="background:#A3291F"></i><b>unfavourable</b><span class="num">#A3291F</span></div>
+<div class="sw"><i style="background:#F8E6E3"></i><b>unfavourable_bg</b><span class="num">#F8E6E3</span></div>
+<div class="sw"><i style="background:#4F6D8F"></i><b>chart_2</b><span class="num">#4F6D8F</span></div>
+<div class="sw"><i style="background:#2F7F7A"></i><b>chart_3</b><span class="num">#2F7F7A</span></div>
+<div class="sw"><i style="background:#7A4E7E"></i><b>chart_4</b><span class="num">#7A4E7E</span></div>
+<div class="sw"><i style="background:#8FA9C4"></i><b>chart_5</b><span class="num">#8FA9C4</span></div>
+<div class="sw"><i style="background:#60656F"></i><b>ink_3</b><span class="num">#60656F</span></div>
+</div>
+</section>
+
+<div style="display:flex;gap:48px">
+<section style="flex:1">
+<h2 class="h">Typografi</h2>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:baseline;gap:20px"><span class="num" style="width:120px;font-size:12px;color:#60656F">display 54/1.06</span><span style="font-family:Newsreader,serif;font-size:54px;font-weight:500;letter-spacing:-0.8px">Självkostnad</span></div>
+<div style="display:flex;align-items:baseline;gap:20px"><span class="num" style="width:120px;font-size:12px;color:#60656F">h1 42/1.1</span><span style="font-family:Newsreader,serif;font-size:42px;font-weight:500">Går budgeten ihop?</span></div>
+<div style="display:flex;align-items:baseline;gap:20px"><span class="num" style="width:120px;font-size:12px;color:#60656F">h2 24/1.2</span><span style="font-family:Newsreader,serif;font-size:24px;font-weight:600">Kostnadssammanställning</span></div>
+<div style="display:flex;align-items:baseline;gap:20px"><span class="num" style="width:120px;font-size:12px;color:#60656F">figure 40</span><span style="font-family:Newsreader,serif;font-size:40px;font-weight:500;font-variant-numeric:tabular-nums lining-nums">1 966,20 kr</span></div>
+<div style="display:flex;align-items:baseline;gap:20px"><span class="num" style="width:120px;font-size:12px;color:#60656F">body 15/1.6</span><span style="font-size:15px;line-height:1.6">IBM Plex Sans för all löptext, etiketter och knappar.</span></div>
+<div style="display:flex;align-items:baseline;gap:20px"><span class="num" style="width:120px;font-size:12px;color:#60656F">ledger 14</span><span class="num" style="font-size:14px">4 250 000   1 062 500   −283 562</span></div>
+<div style="display:flex;align-items:baseline;gap:20px"><span class="num" style="width:120px;font-size:12px;color:#60656F">label 12 caps</span><span style="font-size:12px;font-weight:600;letter-spacing:0.8px">SJÄLVKOSTNAD / ST</span></div>
+</div>
+</section>
+
+<section style="width:520px">
+<h2 class="h">Huvudtal</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:3px double #1B2433;border-bottom:1px solid #E4DDCE">
+<div style="padding:14px 12px 14px 0"><div style="font-size:11px;font-weight:600;letter-spacing:0.8px;color:#4A5262">NUVÄRDE</div><div style="font-family:Newsreader,serif;font-size:30px;font-weight:500">−52 303</div><div style="font-size:12px;color:#A3291F;font-weight:600">▼ Ej lönsam</div></div>
+<div style="padding:14px 12px;border-left:1px solid #E4DDCE"><div style="font-size:11px;font-weight:600;letter-spacing:0.8px;color:#4A5262">INTERNRÄNTA</div><div style="font-family:Newsreader,serif;font-size:30px;font-weight:500">7,9 %</div><div style="font-size:12px;color:#4A5262">kalkylränta 10 %</div></div>
+<div style="padding:14px 12px;border-left:1px solid #E4DDCE"><div style="font-size:11px;font-weight:600;letter-spacing:0.8px;color:#4A5262">SOLIDITET</div><div style="font-family:Newsreader,serif;font-size:30px;font-weight:500">71,6 %</div><div style="font-size:12px;color:#1D6B44;font-weight:600">▲ över riktvärdet 20 %</div></div>
+</div>
+<div class="lbl" style="margin-top:24px">AVVIKELSE, ALLTID TECKEN, ORD OCH FÄRG</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<span style="display:inline-flex;gap:6px;align-items:center;height:28px;padding:0 10px;border-radius:14px;background:#F8E6E3;color:#A3291F;font-size:13px;font-weight:600"><span class="num">+23 400 kr</span> ▲ Ofördelaktig</span>
+<span style="display:inline-flex;gap:6px;align-items:center;height:28px;padding:0 10px;border-radius:14px;background:#E5F2EA;color:#1D6B44;font-size:13px;font-weight:600"><span class="num">−4 840 kr</span> ▼ Fördelaktig</span>
+<span style="display:inline-flex;gap:6px;align-items:center;height:28px;padding:0 10px;border-radius:14px;background:#F3EFE6;color:#4A5262;font-size:13px;font-weight:600"><span class="num">0 kr</span> Ingen avvikelse</span>
+</div>
+</section>
+</div>
+
+<div style="display:flex;gap:48px">
+<section style="flex:1">
+<h2 class="h">Huvudbokstabell</h2>
+<div style="background:#FFFFFF;border:1px solid #E4DDCE;border-radius:6px;padding:16px 20px;font-size:14px">
+<div class="num" style="display:flex;border-bottom:1px solid #1B2433;padding:6px 0;font-family:'IBM Plex Sans';font-size:11px;font-weight:600;letter-spacing:0.6px;color:#4A5262"><span style="flex:1">POST</span><span style="width:120px;text-align:right">BELOPP</span></div>
+<div class="num" style="display:flex;border-bottom:1px solid #EEE8DC;padding:8px 0"><span style="flex:1;font-family:'IBM Plex Sans'">Försäljning</span><span style="width:120px;text-align:right">12 000 000</span></div>
+<div class="num" style="display:flex;border-bottom:1px solid #EEE8DC;padding:8px 0"><span style="flex:1;font-family:'IBM Plex Sans'">Rörliga kostnader</span><span style="width:120px;text-align:right">−4 800 000</span></div>
+<div class="num" style="display:flex;border-top:1px solid #1B2433;padding:8px 0;font-weight:600"><span style="flex:1;font-family:'IBM Plex Sans'">Bruttoresultat</span><span style="width:120px;text-align:right">7 200 000</span></div>
+<div class="num" style="display:flex;border-bottom:1px solid #EEE8DC;padding:8px 0"><span style="flex:1;font-family:'IBM Plex Sans'">Övriga kostnader och skatt</span><span style="width:120px;text-align:right">−5 612 000</span></div>
+<div class="num" style="display:flex;border-top:1px solid #1B2433;border-bottom:3px double #1B2433;padding:8px 0;font-weight:600"><span style="flex:1;font-family:'IBM Plex Sans'">Årets resultat</span><span style="width:120px;text-align:right">1 588 000</span></div>
+</div>
+<div style="font-size:12px;color:#4A5262;margin-top:8px">Delsumma: enkel linje ovanför. Slutsumma: enkel ovanför, dubbel under.</div>
+</section>
+
+<section style="flex:1">
+<h2 class="h">Fält</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-size:13px">
+<div><div class="lbl">STANDARD</div><div style="display:flex;align-items:center;height:44px;border:1px solid #958B76;border-radius:4px;background:#FFF;padding:0 12px"><span class="num" style="flex:1;text-align:right;font-weight:500">320</span><span style="color:#60656F;margin-left:8px">kr</span></div></div>
+<div><div class="lbl">FOKUS</div><div style="display:flex;align-items:center;height:44px;border:1px solid #1B2433;box-shadow:0 0 0 3px #F4E9D3;border-radius:4px;background:#FFF;padding:0 12px"><span class="num" style="flex:1;text-align:right;font-weight:500">320</span><span style="color:#60656F;margin-left:8px">kr</span></div></div>
+<div><div class="lbl">ÄNDRAD</div><div style="display:flex;align-items:center;height:44px;border:1px solid #B07D2B;border-radius:4px;background:#FFF1B8;padding:0 12px"><span class="num" style="flex:1;text-align:right;font-weight:500">850</span><span style="color:#60656F;margin-left:8px">kr</span></div><div style="color:#8A5A12;font-size:12px;margin-top:4px">Ändrad från 800 kr</div></div>
+<div><div class="lbl">FEL</div><div style="display:flex;align-items:center;height:44px;border:2px solid #A3291F;border-radius:4px;background:#FFF;padding:0 11px"><span class="num" style="flex:1;text-align:right;font-weight:500">−5</span><span style="color:#60656F;margin-left:8px">st</span></div><div style="color:#A3291F;font-size:12px;margin-top:4px">Antal måste vara minst 1</div></div>
+<div><div class="lbl">HÄMTAD, LÅST</div><div style="display:flex;align-items:center;height:44px;border:1px dashed #B07D2B;border-radius:4px;background:#F3EFE6;padding:0 12px"><span class="num" style="flex:1;text-align:right;color:#4A5262">2 204 438</span><span style="color:#60656F;margin-left:8px">kr</span></div><div style="color:#4A5262;font-size:12px;margin-top:4px">Från steg 2</div></div>
+<div><div class="lbl">KNAPPAR</div><div style="display:flex;gap:8px"><span style="display:inline-flex;align-items:center;height:44px;padding:0 16px;background:#1B2433;color:#FFF;border-radius:6px;font-weight:500">Primär</span><span style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border:1px solid #1B2433;border-radius:6px;font-weight:500">Sekundär</span></div></div>
+</div>
+</section>
+
+<section style="width:300px">
+<h2 class="h">Stämplar</h2>
+<div style="display:flex;flex-direction:column;gap:22px;align-items:flex-start;padding:8px 0 0 8px">
+<span style="transform:rotate(-6deg);border:2px solid #8A5A12;color:#8A5A12;border-radius:4px;padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:2px">AVSTÄMT</span>
+<span style="transform:rotate(-6deg);border:2px solid #8A5A12;color:#8A5A12;border-radius:4px;padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:2px">I BALANS</span>
+<span style="transform:rotate(-6deg);border:2px solid #A3291F;color:#A3291F;border-radius:4px;padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:2px">DIFFERENS 1 200 KR</span>
+</div>
+<div style="font-size:12px;color:#4A5262;margin-top:20px;line-height:1.5">Bara där appen faktiskt stämmer av: kalkylremsan, balansbudgeten och avvikelsetabellen. Högst en stämpel per vy.</div>
+</section>
+</div>
+
+</div>
+
+
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<!-- Reference mockup for the Ekonomistyrning redesign. Static HTML, not app code. -->
+<meta charset="utf-8">
+<title>Kalkylering, självkostnadskalkyl</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#FBF9F4}
+a{color:#1B2433}a:hover{color:#8A5A12}
+.num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+.fld{display:flex;align-items:center;height:44px;border:1px solid #958B76;border-radius:4px;background:#FFFFFF;padding:0 12px;gap:8px}
+.fld input{border:0;outline:0;flex:1;min-width:0;text-align:right;font:500 15px 'IBM Plex Mono',monospace;color:#1B2433;background:transparent}
+.fld:focus-within{border-color:#1B2433;box-shadow:0 0 0 3px #F4E9D3}
+.lt{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.lt th,.lt td{padding:9px 12px;border-bottom:1px solid #EEE8DC}
+.lt thead th{border-bottom:1px solid #1B2433;font-size:12px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:#4A5262}
+.lt tfoot td,.lt tfoot th{border-top:1px solid #1B2433;border-bottom:3px double #1B2433;font-weight:600}
+</style>
+</head>
+<body>
+
+
+<div style="display:flex;flex-wrap:wrap;min-height:100vh;background:#FBF9F4;color:#1B2433;font-family:'IBM Plex Sans',system-ui,sans-serif">
+
+<nav aria-label="Moduler" style="flex:0 0 256px;background:#F3EFE6;border-right:1px solid #E4DDCE;box-sizing:border-box;padding:32px 0 24px 24px;display:flex;flex-direction:column;gap:28px">
+<div style="padding-right:24px"><div style="font-family:Newsreader,serif;font-size:24px;font-weight:600">Ekonomistyrning</div><div style="font-size:13px;color:#4A5262;margin-top:4px">Övningsmiljö med dina egna siffror</div></div>
+<div style="display:flex;flex-direction:column;gap:2px;font-size:14px">
+<a href="01_hem.html" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none"><span class="num" style="color:#60656F;font-size:12px">00</span>Översikt</a>
+<a href="#" aria-current="page" style="display:flex;gap:14px;padding:11px 16px;background:#FFFFFF;border:1px solid #E4DDCE;border-right:none;margin-right:-1px;border-radius:6px 0 0 6px;font-weight:600;text-decoration:none"><span class="num" style="color:#8A5A12;font-size:12px">01</span>Kalkylering</a>
+<a href="#" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none"><span class="num" style="color:#60656F;font-size:12px">02</span>Investering</a>
+<a href="03_budget_balans.html" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none"><span class="num" style="color:#60656F;font-size:12px">03</span>Budget</a>
+<a href="#" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none"><span class="num" style="color:#60656F;font-size:12px">04</span>Avvikelseanalys</a>
+<a href="#" style="display:flex;gap:14px;padding:11px 16px;text-decoration:none;margin-top:12px"><span class="num" style="color:#60656F;font-size:12px">05</span>Kunskapstest</a>
+</div>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 48px 48px">
+<div style="max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:28px">
+
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+<button style="display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1px solid #E4DDCE;background:#FFFFFF;border-radius:20px;font:inherit;font-size:13px;color:#1B2433"><span style="width:8px;height:8px;border-radius:4px;background:#B07D2B"></span>Exempelföretag <b style="font-weight:600">Bergslagens Tillverkning AB</b><span style="color:#60656F">· Medel · Byt</span></button>
+<div style="display:flex;gap:8px"><button style="height:40px;padding:0 14px;border:1px solid #E4DDCE;background:#FFF;border-radius:6px;font:inherit;font-size:13px">Dela dina siffror</button><button style="height:40px;padding:0 14px;border:1px solid #E4DDCE;background:#FFF;border-radius:6px;font:inherit;font-size:13px">Exportera till Excel</button></div>
+</div>
+
+<header style="display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #1B2433;padding-bottom:20px">
+<div class="num" style="font-size:12px;color:#8A5A12;letter-spacing:1px">01 · KALKYLERING</div>
+<h1 style="margin:0;font-family:Newsreader,serif;font-weight:500;font-size:42px;letter-spacing:-0.5px">Vad kostar produkten, och vad ska den kosta?</h1>
+<div role="tablist" aria-label="Kalkylmetod" style="display:flex;gap:4px;margin-top:6px;background:#F3EFE6;padding:4px;border-radius:8px;align-self:flex-start">
+<button role="tab" aria-selected="true" style="height:38px;padding:0 16px;border:0;background:#FFFFFF;border-radius:6px;font:inherit;font-size:14px;font-weight:600;box-shadow:0 1px 2px rgba(27,36,51,0.12)">Självkostnadskalkyl</button>
+<button role="tab" aria-selected="false" style="height:38px;padding:0 16px;border:0;background:transparent;border-radius:6px;font:inherit;font-size:14px;color:#4A5262">Bidragskalkyl</button>
+<button role="tab" aria-selected="false" style="height:38px;padding:0 16px;border:0;background:transparent;border-radius:6px;font:inherit;font-size:14px;color:#4A5262">ABC-kalkyl</button>
+</div>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
+
+<form aria-label="Underlag" style="flex:1 1 300px;max-width:340px;background:#FFFFFF;border:1px solid #E4DDCE;border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:16px;position:sticky;top:24px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:Newsreader,serif;font-size:20px;font-weight:600">Underlag</span><button type="button" style="border:0;background:none;font:inherit;font-size:13px;color:#4A5262;text-decoration:underline;padding:8px 0">Återställ</button></div>
+<div style="font-size:11px;font-weight:600;letter-spacing:1.2px;color:#60656F">DIREKTA KOSTNADER PER STYCK</div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">Direkt material<div class="fld" style="background:#FFF1B8;border-color:#B07D2B"><input value="850" aria-label="Direkt material, kronor per styck"><span style="color:#60656F;font-size:13px">kr</span></div><span style="font-size:12px;color:#8A5A12">Ändrad från 800 kr</span></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">Direkt lön<div class="fld"><input value="320" aria-label="Direkt lön, kronor per styck"><span style="color:#60656F;font-size:13px">kr</span></div></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">Antal enheter<div class="fld"><input value="5 000" aria-label="Antal enheter"><span style="color:#60656F;font-size:13px">st</span></div></label>
+<div style="font-size:11px;font-weight:600;letter-spacing:1.2px;color:#60656F;margin-top:6px">PÅLÄGG</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">MO<div class="fld"><input value="25" aria-label="Materialomkostnad, procent"><span style="color:#60656F">%</span></div></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">TO<div class="fld"><input value="80" aria-label="Tillverkningsomkostnad, procent"><span style="color:#60656F">%</span></div></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">AO<div class="fld"><input value="12" aria-label="Administrationsomkostnad, procent"><span style="color:#60656F">%</span></div></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">FO<div class="fld"><input value="8" aria-label="Försäljningsomkostnad, procent"><span style="color:#60656F">%</span></div></label>
+</div>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px">Vinstpålägg<div class="fld"><input value="15" aria-label="Vinstpålägg, procent"><span style="color:#60656F">%</span></div></label>
+</form>
+
+<div style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:28px">
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:3px double #1B2433;border-bottom:1px solid #E4DDCE">
+<div style="padding:18px 16px 18px 0"><div style="font-size:12px;font-weight:600;letter-spacing:0.8px;color:#4A5262">SJÄLVKOSTNAD / ST</div><div style="font-family:Newsreader,serif;font-size:40px;font-weight:500;margin-top:4px;font-variant-numeric:tabular-nums lining-nums">1 966,20 <span style="font-size:18px;color:#4A5262">kr</span></div><div style="font-size:13px;color:#8A5A12">+75,00 kr mot förra värdet</div></div>
+<div style="padding:18px 16px;border-left:1px solid #E4DDCE"><div style="font-size:12px;font-weight:600;letter-spacing:0.8px;color:#4A5262">FÖRESLAGET PRIS / ST</div><div style="font-family:Newsreader,serif;font-size:40px;font-weight:500;margin-top:4px;font-variant-numeric:tabular-nums lining-nums">2 261,13 <span style="font-size:18px;color:#4A5262">kr</span></div><div style="font-size:13px;color:#4A5262">självkostnad + 15 %</div></div>
+<div style="padding:18px 16px;border-left:1px solid #E4DDCE"><div style="font-size:12px;font-weight:600;letter-spacing:0.8px;color:#4A5262">VINSTMARGINAL</div><div style="font-family:Newsreader,serif;font-size:40px;font-weight:500;margin-top:4px">13,0 <span style="font-size:18px;color:#4A5262">%</span></div><div style="font-size:13px;color:#4A5262">räknad på priset</div></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px">
+<figure aria-label="Kalkylremsa" style="flex:1 1 300px;margin:0;position:relative;background:#FFFFFF;border:1px solid #E4DDCE;border-radius:4px;padding:20px 22px 26px;background-image:repeating-linear-gradient(#FFFFFF 0 31px,#F1ECE1 31px 32px);background-position:0 54px">
+<figcaption style="font-family:Newsreader,serif;font-size:18px;font-weight:600;height:34px">Kalkylremsa</figcaption>
+<div class="num" style="font-size:13.5px;line-height:32px">
+<div style="display:flex"><span style="width:20px"><br></span><span style="flex:1">Direkt material</span><span>850,00</span></div>
+<div style="display:flex"><span style="width:20px;color:#60656F">+</span><span style="flex:1">MO 25 % av DM</span><span>212,50</span></div>
+<div style="display:flex"><span style="width:20px;color:#60656F">+</span><span style="flex:1">Direkt lön</span><span>320,00</span></div>
+<div style="display:flex"><span style="width:20px;color:#60656F">+</span><span style="flex:1">TO 80 % av DL</span><span>256,00</span></div>
+<div style="display:flex;border-top:1px solid #1B2433;font-weight:500"><span style="width:20px">=</span><span style="flex:1">Tillverkningskostnad</span><span>1 638,50</span></div>
+<div style="display:flex"><span style="width:20px;color:#60656F">+</span><span style="flex:1">AO 12 % av TK</span><span>196,62</span></div>
+<div style="display:flex"><span style="width:20px;color:#60656F">+</span><span style="flex:1">FO 8 % av TK</span><span>131,08</span></div>
+<div style="display:flex;border-top:1px solid #1B2433;border-bottom:3px double #1B2433;font-weight:500;background:#FFF1B8"><span style="width:20px">=</span><span style="flex:1">Självkostnad</span><span>1 966,20</span></div>
+<div style="display:flex;margin-top:8px"><span style="width:20px;color:#60656F">+</span><span style="flex:1">Vinstpålägg 15 %</span><span>294,93</span></div>
+<div style="display:flex;border-top:1px solid #1B2433;font-weight:500"><span style="width:20px">=</span><span style="flex:1">Pris</span><span>2 261,13</span></div>
+</div>
+<div style="position:absolute;right:18px;bottom:-14px;transform:rotate(-5deg);border:2px solid #8A5A12;color:#8A5A12;background:#FBF9F4;border-radius:4px;padding:3px 9px;font-size:11px;font-weight:600;letter-spacing:2px">AVSTÄMT</div>
+</figure>
+
+<div style="flex:1 1 300px;display:flex;flex-direction:column;gap:14px">
+<div style="font-family:Newsreader,serif;font-size:18px;font-weight:600">Så fördelas priset</div>
+<div role="img" aria-label="Priset 2 261 kr fördelat på direkt material 38 %, MO 9 %, direkt lön 14 %, TO 11 %, AO 9 %, FO 6 % och vinst 13 %" style="display:flex;height:40px;border-radius:3px;overflow:hidden">
+<div style="width:37.6%;background:#1B2433"></div><div style="width:9.4%;background:#4F6D8F"></div><div style="width:14.2%;background:#2F7F7A"></div><div style="width:11.3%;background:#8FA9C4"></div><div style="width:8.7%;background:#7A4E7E"></div><div style="width:5.8%;background:#B9A1BC"></div><div style="width:13.0%;background:#B07D2B"></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:4px;font-size:13px">
+<span style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;background:#1B2433"></i>Direkt material <b class="num" style="margin-left:auto;font-weight:500">37,6 %</b></span>
+<span style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;background:#4F6D8F"></i>MO <b class="num" style="margin-left:auto;font-weight:500">9,4 %</b></span>
+<span style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;background:#2F7F7A"></i>Direkt lön <b class="num" style="margin-left:auto;font-weight:500">14,2 %</b></span>
+<span style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;background:#8FA9C4"></i>TO <b class="num" style="margin-left:auto;font-weight:500">11,3 %</b></span>
+<span style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;background:#7A4E7E"></i>AO <b class="num" style="margin-left:auto;font-weight:500">8,7 %</b></span>
+<span style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;background:#B9A1BC"></i>FO <b class="num" style="margin-left:auto;font-weight:500">5,8 %</b></span>
+<span style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;background:#B07D2B"></i>Vinst <b class="num" style="margin-left:auto;font-weight:500">13,0 %</b></span>
+</div>
+<div style="margin-top:6px;background:#FFFFFF;border:1px solid #E4DDCE;border-radius:6px;padding:16px;font-size:14px;line-height:1.55">
+<div style="font-weight:600;margin-bottom:4px">Tolkning</div>
+Direkt material står för nästan två femtedelar av priset. Höjs materialpriset med 10 % stiger självkostnaden med 127,50 kr per styck, nästan lika mycket som hela försäljningsomkostnaden.
+<div style="display:flex;gap:8px;margin-top:12px"><button style="height:40px;padding:0 14px;border:1px solid #1B2433;background:#1B2433;color:#FFF;border-radius:6px;font:inherit;font-size:13px">Fråga handledaren</button><button style="height:40px;padding:0 14px;border:1px solid #E4DDCE;background:#FFF;border-radius:6px;font:inherit;font-size:13px">Visa formlerna</button></div>
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:Newsreader,serif;font-size:18px;font-weight:600">Kostnadssammanställning</span><span style="font-size:13px;color:#60656F">Belopp i kronor, 5 000 st</span></div>
+<table class="lt" style="width:100%">
+<thead><tr><th scope="col" style="width:46%;text-align:left">Post</th><th scope="col" style="width:18%;text-align:right">Per styck</th><th scope="col" style="width:22%;text-align:right">Totalt</th><th scope="col" style="width:14%;text-align:right">Andel av pris</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align:left;font-weight:400">Direkt material</th><td class="num" style="text-align:right">850,00</td><td class="num" style="text-align:right">4 250 000</td><td class="num" style="text-align:right">37,6 %</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Materialomkostnad, MO</th><td class="num" style="text-align:right">212,50</td><td class="num" style="text-align:right">1 062 500</td><td class="num" style="text-align:right">9,4 %</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Direkt lön</th><td class="num" style="text-align:right">320,00</td><td class="num" style="text-align:right">1 600 000</td><td class="num" style="text-align:right">14,2 %</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Tillverkningsomkostnad, TO</th><td class="num" style="text-align:right">256,00</td><td class="num" style="text-align:right">1 280 000</td><td class="num" style="text-align:right">11,3 %</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:600;border-top:1px solid #1B2433">Tillverkningskostnad</th><td class="num" style="text-align:right;font-weight:600;border-top:1px solid #1B2433">1 638,50</td><td class="num" style="text-align:right;font-weight:600;border-top:1px solid #1B2433">8 192 500</td><td class="num" style="text-align:right;font-weight:600;border-top:1px solid #1B2433">72,5 %</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Administrationsomkostnad, AO</th><td class="num" style="text-align:right">196,62</td><td class="num" style="text-align:right">983 100</td><td class="num" style="text-align:right">8,7 %</td></tr>
+<tr><th scope="row" style="text-align:left;font-weight:400">Försäljningsomkostnad, FO</th><td class="num" style="text-align:right">131,08</td><td class="num" style="text-align:right">655 400</td><td class="num" style="text-align:right">5,8 %</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" style="text-align:left">Självkostnad</th><td class="num" style="text-align:right">1 966,20</td><td class="num" style="text-align:right">9 831 000</td><td class="num" style="text-align:right">87,0 %</td></tr></tfoot>
+</table>
+</div>
+
+</div>
+</div>
+</div>
+</main>
+</div>
+
+
+</body>
+</html>

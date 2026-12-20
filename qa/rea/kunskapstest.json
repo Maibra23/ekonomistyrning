@@ -1,0 +1,49 @@
+{
+  "path": "Kunskapstest",
+  "actions": [
+    {
+      "step_id": "wait_main",
+      "action": "wait_for",
+      "locator": {
+        "kind": "css",
+        "selector": "[data-testid='stMainBlockContainer']"
+      },
+      "state": "visible",
+      "timeout_ms": 120000
+    },
+    {
+      "step_id": "settle",
+      "action": "wait_for_timeout",
+      "duration_ms": 3000
+    },
+    {
+      "step_id": "generera",
+      "action": "click",
+      "locator": {
+        "kind": "css",
+        "selector": "button:has-text('Generera fråga')"
+      },
+      "timeout_ms": 20000
+    },
+    {
+      "step_id": "generera_settle",
+      "action": "wait_for_timeout",
+      "duration_ms": 2500
+    }
+  ],
+  "capture": {
+    "after_each_step": [
+      "screenshot",
+      "accessibility"
+    ],
+    "at_end": [
+      "screenshot",
+      "accessibility",
+      "url"
+    ],
+    "events": [
+      "console",
+      "page-errors"
+    ]
+  }
+}
