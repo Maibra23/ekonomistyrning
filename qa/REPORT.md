@@ -12,28 +12,32 @@ python qa/rea/compare.py before after
 python qa/live_check.py https://ekonomistyrning-bqnmaqfp9z6oeh7pv6zuil.streamlit.app live
 ```
 
-The Live column is filled in after Streamlit Community Cloud has redeployed `main` (Task 3.5). REA's scenario capture stops at Community Cloud's cross origin login redirect, so live checks use Playwright (`qa/live_check.py`).
+The Live column was filled in on 2026-12-21 after Streamlit Community Cloud redeployed `main` at 7af1d1f (Task 3.5). REA's scenario capture stops at Community Cloud's cross origin login redirect, so live checks use Playwright (`qa/live_check.py`).
 
 ## Summary
 
 | Page | Viewport | Console errors before / after | Page errors before / after | Unlabelled inputs before / after | Failed steps after | Live |
 | --- | --- | --- | --- | --- | --- | --- |
-| Hem | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Hem | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Kalkyl | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Kalkyl | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Investering | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Investering | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Budget | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Budget | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Standardkostnadsanalys | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Standardkostnadsanalys | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Kunskapstest | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
-| Kunskapstest | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | pending |
+| Hem | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Hem | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Kalkyl | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Kalkyl | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Investering | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Investering | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Budget | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Budget | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Standardkostnadsanalys | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Standardkostnadsanalys | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Kunskapstest | desktop | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
+| Kunskapstest | mobile | 1 / 1 | 0 / 0 | 0 / 0 | 0 | loads, 0 page errors |
 
 **The one console error** on every page, before and after, is a `404` for `/<Page>/_stcore/health`. Streamlit's frontend requests its health endpoint relative to a deep link such as `/Kalkyl`. Loading the app from the root URL logs no console error. It comes from Streamlit, not from app code, and has no visible effect. Flagged for review: it can only be removed upstream or by always entering through the root URL.
 
 **REA comparison.** All twelve pairs aligned step by step, except Budget, where the scenario changed on purpose (see below). Differences are in screenshots and accessibility trees, as expected from a redesign. The single `events` difference per page is the same 404 message with a new timestamp, and `action_state` differences are timing.
+
+## Live (2026-12-21)
+
+Every page loaded at both viewports with no page errors, and the redesigned version with per unit figures was served. The live console shows 4 or 5 errors per page, none from app code: the same deep link health `404`, `404` responses from the Community Cloud wrapper, a `403` from the wrapper on three page loads, and Streamlit's notice that `/Hem` is served as the main page. The keep awake workflow ran successfully with the `APP_URL` secret (run 50754649426).
 
 ## Per page
 
